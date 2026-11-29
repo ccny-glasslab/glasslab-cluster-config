@@ -137,14 +137,16 @@ sign-in is not configured.
 ### Set the whitelist
 
 `robojan-portal-config` ships with `PORTAL_ALLOWED_DOMAINS: ccny.cuny.edu` and
-two exact addresses: the operator's personal Gmail and a CUNY login address.
-CUNY's `login.cuny.edu` identity is Microsoft, not Google, so it will not
-authenticate through this Google OAuth client; the personal Gmail is the
-working sign-in. Add exact personal Gmail or Google Workspace addresses. Do not
-add `gmail.com` as a domain unless every Gmail user should have access. Then:
+two example exact addresses; the live list is kept only in the cluster
+ConfigMap (this repository is public). The `ccny.cuny.edu` domain does not
+cover `login.cuny.edu` Google accounts, which most CUNY students and staff use:
+list those addresses exactly, or add `login.cuny.edu` as a domain only if every
+CUNY campus should have access. Do not add `gmail.com` as a domain unless every
+Gmail user should have access. Edit the live ConfigMap (applying this file
+would replace the live list), then restart:
 
 ```bash
-kubectl -n robojan apply -f kubeadm/robojan/60-portal-deployment.yaml
+kubectl -n robojan edit configmap robojan-portal-config
 kubectl -n robojan rollout restart deploy/robojan-portal
 ```
 
