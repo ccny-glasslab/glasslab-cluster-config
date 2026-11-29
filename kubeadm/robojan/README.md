@@ -108,8 +108,10 @@ their fused order and the run records a `partial` error.
 
 The portal is a separate FastAPI service in this namespace. A person signs in
 with Google, searches Bob, and opens originals; Bob's bearer token stays in the
-portal's Secret and the browser holds only a signed session cookie. Apache
-serves it at `https://glasslab.org/robojan/`.
+portal's Secret and the browser holds only a signed session cookie. It is
+published at `https://robojan.glasslab.org/robojan/` through the Azure edge
+relay ([docs/gateway-azure-edge.md](../../docs/gateway-azure-edge.md)), so it
+works off campus; the gateway's `glasslab-edge` site proxies it to the NodePort.
 
 ### Bump the pinned images
 
@@ -128,7 +130,7 @@ pair to Bob's `BOB_API_TOKENS` first, restart Bob, and only then roll the
 portal out. Never put a token value in this repository.
 
 The Google client is created by the lab operator. Its redirect URI is exactly
-`https://glasslab.org/robojan/auth/callback`; the scopes are `openid email
+`https://robojan.glasslab.org/robojan/auth/callback`; the scopes are `openid email
 profile`. Until both Google keys exist, the portal serves a 503 that says
 sign-in is not configured.
 
@@ -178,8 +180,8 @@ above any `ProxyPass /`). Reload Apache only after `apache2ctl -t` passes.
 Verify from the gateway:
 
 ```bash
-curl -fsS -o /dev/null -w '%{http_code}\n' https://glasslab.org/robojan/healthz
-curl -sS -o /dev/null -w '%{http_code}\n' https://glasslab.org/robojan/
+curl -fsS -o /dev/null -w '%{http_code}\n' https://robojan.glasslab.org/robojan/healthz
+curl -sS -o /dev/null -w '%{http_code}\n' https://robojan.glasslab.org/robojan/
 ```
 
 The health check is `200`; the page is `303` to `/robojan/auth/login` once

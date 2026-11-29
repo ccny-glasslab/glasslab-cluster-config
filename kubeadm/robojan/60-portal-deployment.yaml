@@ -50,11 +50,12 @@ spec:
             - configMapRef:
                 name: robojan-portal-config
           env:
-            # Apache serves the portal at https://glasslab.org/robojan/ and
-            # strips that prefix before the request reaches this Service.
-            # root_path makes the app's redirects and links prefix-aware.
+            # Published at https://robojan.glasslab.org/robojan/ through the
+            # Azure edge relay (docs/gateway-azure-edge.md). The gateway's
+            # glasslab-edge site strips the /robojan/ prefix before the request
+            # reaches this Service; root_path makes redirects prefix-aware.
             - name: PORTAL_PUBLIC_URL
-              value: https://glasslab.org/robojan
+              value: https://robojan.glasslab.org/robojan
             - name: PORTAL_ROOT_PATH
               value: /robojan
             - name: PORTAL_BOB_URL
