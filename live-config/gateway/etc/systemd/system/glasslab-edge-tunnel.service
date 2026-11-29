@@ -1,0 +1,10 @@
+[Unit]
+Description=Reverse SSH tunnel to the Azure edge VM for glasslab.org (docs/gateway-azure-edge.md)
+After=network-online.target wg-quick@wg-glasslab.service
+Wants=network-online.target
+[Service]
+ExecStart=/usr/bin/ssh -N -T -i /root/.ssh/glasslab_edge_tunnel -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/root/.ssh/known_hosts_edge -R 127.0.0.1:10443:100.64.77.1:443 -R 127.0.0.1:10080:100.64.77.1:80 edgetunnel@20.55.75.236
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=multi-user.target

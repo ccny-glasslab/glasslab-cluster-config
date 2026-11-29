@@ -11,6 +11,11 @@ files. Firewall rules are in [`live-config/gateway/README.md`](../live-config/ga
 
 Last checked live: 2026-10-19 17:45 EDT. Re-check before describing this as current.
 
+Off-campus HTTPS goes through the Azure edge relay, a separate set of virtual
+hosts on the gateway's tunnel address; see
+[gateway-azure-edge.md](gateway-azure-edge.md). ROBOJAN is published there as
+`robojan.glasslab.org`; the campus-only `/robojan/` path below is not enabled.
+
 ## Port 80
 
 One enabled site, `000-default.conf`, a `*:80` virtual host with

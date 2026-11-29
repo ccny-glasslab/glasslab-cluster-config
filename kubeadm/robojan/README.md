@@ -109,7 +109,9 @@ their fused order and the run records a `partial` error.
 The portal is a separate FastAPI service in this namespace. A person signs in
 with Google, searches Bob, and opens originals; Bob's bearer token stays in the
 portal's Secret and the browser holds only a signed session cookie. Apache
-serves it at `https://glasslab.org/robojan/`.
+on the gateway serves it at `https://robojan.glasslab.org/robojan/`, reached
+from anywhere through the Azure edge relay
+([docs/gateway-azure-edge.md](../../docs/gateway-azure-edge.md)).
 
 ### Bump the pinned images
 
@@ -128,15 +130,16 @@ pair to Bob's `BOB_API_TOKENS` first, restart Bob, and only then roll the
 portal out. Never put a token value in this repository.
 
 The Google client is created by the lab operator. Its redirect URI is exactly
-`https://glasslab.org/robojan/auth/callback`; the scopes are `openid email
+`https://robojan.glasslab.org/robojan/auth/callback` (it must match
+`PORTAL_PUBLIC_URL` plus `/auth/callback`); the scopes are `openid email
 profile`. Until both Google keys exist, the portal serves a 503 that says
 sign-in is not configured.
 
 ### Set the whitelist
 
 `robojan-portal-config` ships with `PORTAL_ALLOWED_DOMAINS: ccny.cuny.edu` and
-four exact addresses: the operator's personal Gmail, a CUNY login address,
-and the PI's CCNY and personal Gmail addresses.
+five exact addresses: the operator's personal Gmail, the operator's and the
+PI's CUNY login addresses, and the PI's CCNY and personal Gmail addresses.
 CUNY's `login.cuny.edu` identity is Microsoft, not Google, so it will not
 authenticate through this Google OAuth client; the personal Gmail is the
 working sign-in. Add exact personal Gmail or Google Workspace addresses. Do not
@@ -170,23 +173,22 @@ kubectl apply -f kubeadm/robojan/70-portal-network-policy.yaml
 kubectl -n robojan rollout status deploy/robojan-portal
 ```
 
-On the gateway, install
-`live-config/gateway/etc/apache2/glasslab/robojan-route.conf` and
-`robojan-route-http.conf`, then add the matching `Include` lines to
-`glasslab-ssl.conf` and `000-default.conf` (after the `/exam/` includes and
-above any `ProxyPass /`). Reload Apache only after `apache2ctl -t` passes.
+The portal is published as `robojan.glasslab.org`, a virtual host in the
+gateway's relay site `glasslab-edge.conf` (tracked under
+`live-config/gateway/etc/apache2/sites-available/`), and that name is in the
+edge VM's HAProxy SNI list. Access is gated by the portal's Google sign-in, not
+by IP. `robojan-route.conf` (the campus-only `glasslab.org/robojan/` path) is
+not enabled. See [docs/gateway-azure-edge.md](../../docs/gateway-azure-edge.md).
 
-Verify from the gateway:
+Verify from anywhere:
 
 ```bash
-curl -fsS -o /dev/null -w '%{http_code}\n' https://glasslab.org/robojan/healthz
-curl -sS -o /dev/null -w '%{http_code}\n' https://glasslab.org/robojan/
+curl -fsS -o /dev/null -w '%{http_code}\n' https://robojan.glasslab.org/robojan/healthz
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://robojan.glasslab.org/robojan/
 ```
 
 The health check is `200`; the page is `303` to `/robojan/auth/login` once
-sign-in is configured, or `503` while it is not. Off-campus clients cannot
-reach 443 until CCNY's border permits it, so sign-in is campus-only today (see
-`docs/gateway-web.md`).
+sign-in is configured, or `503` while it is not.
 
 ## Thumbnails
 
