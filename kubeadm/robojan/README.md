@@ -108,8 +108,10 @@ their fused order and the run records a `partial` error.
 
 The portal is a separate FastAPI service in this namespace. A person signs in
 with Google, searches Bob, and opens originals; Bob's bearer token stays in the
-portal's Secret and the browser holds only a signed session cookie. Apache
-serves it at `https://glasslab.org/robojan/`.
+portal's Secret and the browser holds only a signed session cookie. It is
+published at `https://robojan.glasslab.org/robojan/` through the Azure edge
+relay ([docs/gateway-azure-edge.md](../../docs/gateway-azure-edge.md)), so it
+works off campus; the gateway's `glasslab-edge` site proxies it to the NodePort.
 
 ### Bump the pinned images
 
@@ -128,19 +130,21 @@ pair to Bob's `BOB_API_TOKENS` first, restart Bob, and only then roll the
 portal out. Never put a token value in this repository.
 
 The Google client is created by the lab operator. Its redirect URI is exactly
-`https://glasslab.org/robojan/auth/callback`; the scopes are `openid email
+`https://robojan.glasslab.org/robojan/auth/callback`; the scopes are `openid email
 profile`. Until both Google keys exist, the portal serves a 503 that says
 sign-in is not configured.
 
 ### Set the whitelist
 
 `robojan-portal-config` ships with `PORTAL_ALLOWED_DOMAINS: ccny.cuny.edu` and
-four exact addresses: the operator's personal Gmail, a CUNY login address,
-and the PI's CCNY and personal Gmail addresses.
-CUNY's `login.cuny.edu` identity is Microsoft, not Google, so it will not
-authenticate through this Google OAuth client; the personal Gmail is the
-working sign-in. Add exact personal Gmail or Google Workspace addresses. Do not
-add `gmail.com` as a domain unless every Gmail user should have access. Then:
+five exact addresses: the operator's personal Gmail and CUNY login, and the
+PI's CCNY, CUNY login and personal Gmail addresses. Keep this file in step with
+the live ConfigMap, because applying it replaces the live list. The
+`ccny.cuny.edu` domain does not cover `login.cuny.edu` Google accounts, which
+most CUNY students and staff use: list those addresses exactly, or add
+`login.cuny.edu` as a domain only if every CUNY campus should have access. Do
+not add `gmail.com` as a domain unless every Gmail user should have access.
+Then:
 
 ```bash
 kubectl -n robojan apply -f kubeadm/robojan/60-portal-deployment.yaml
@@ -179,8 +183,8 @@ above any `ProxyPass /`). Reload Apache only after `apache2ctl -t` passes.
 Verify from the gateway:
 
 ```bash
-curl -fsS -o /dev/null -w '%{http_code}\n' https://glasslab.org/robojan/healthz
-curl -sS -o /dev/null -w '%{http_code}\n' https://glasslab.org/robojan/
+curl -fsS -o /dev/null -w '%{http_code}\n' https://robojan.glasslab.org/robojan/healthz
+curl -sS -o /dev/null -w '%{http_code}\n' https://robojan.glasslab.org/robojan/
 ```
 
 The health check is `200`; the page is `303` to `/robojan/auth/login` once
