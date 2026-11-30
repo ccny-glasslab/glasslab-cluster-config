@@ -2,8 +2,9 @@
 # the NodePort from the lab LAN. As for the portal, kube-proxy forwards a
 # connection that lands on another node with that node's pod-network (Calico,
 # 10.244.0.0/16) source address, so the pod CIDR is allowed too. Roz calls Bob
-# in this namespace and its own database in the shared Postgres; it has no
-# other egress.
+# in this namespace, its own database in the shared Postgres, and Google's
+# OpenID endpoints over 443 (open to any destination, as for the portal,
+# because Google rotates those addresses).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -52,3 +53,6 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+    - ports:
+        - protocol: TCP
+          port: 443

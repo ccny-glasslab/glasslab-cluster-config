@@ -210,8 +210,11 @@ reach 443 until CCNY's border permits it, so sign-in is campus-only today (see
 ## Roz
 
 Roz (the guided evaluation app, a Django project) is published at
-`https://robojan.glasslab.org/roz/` beside the portal. Its own Django accounts
-gate it; the portal's "Evaluate in ROZ" link (`PORTAL_ROZ_URL`) opens
+`https://robojan.glasslab.org/roz/` beside the portal. It uses the portal's
+Google client and allowlist: with `ROZ_GOOGLE_CLIENT_ID`/`_SECRET` in its
+Secret, `/roz/accounts/login/` and `/roz/admin/login/` redirect to
+`/roz/auth/login`, and `ROZ_STAFF_EMAILS` become staff on sign-in. The client
+must list `https://robojan.glasslab.org/roz/auth/callback`; the portal's "Evaluate in ROZ" link (`PORTAL_ROZ_URL`) opens
 `/roz/evaluate/new/?artifact=<id>`. Its data lives in the `robojan_roz`
 database in the shared Postgres. The image's start command runs
 `django-admin migrate` before gunicorn, so a new image migrates itself.
@@ -237,9 +240,8 @@ kubectl -n robojan rollout status deploy/robojan-roz
 kubectl -n robojan exec deploy/robojan-roz -- django-admin showmigrations evaluations
 ```
 
-Create an instructor (staff) account, who can set reference ratings and
-publish question trees, with
-`kubectl -n robojan exec -it deploy/robojan-roz -- django-admin createsuperuser`.
+Instructors (staff, who set reference ratings and publish question trees)
+are the addresses in `ROZ_STAFF_EMAILS`; they become staff when they sign in.
 
 ### Route
 
