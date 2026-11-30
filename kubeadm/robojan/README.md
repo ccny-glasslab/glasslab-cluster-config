@@ -169,6 +169,13 @@ kubectl -n robojan wait --for=condition=complete --timeout=300s job/robojan-bob-
 Jobs are immutable. Delete the completed Job before a later migration:
 `kubectl -n robojan delete job robojan-bob-migrate`.
 
+Migration `0005_embedding_prefix.sql` (robojan#30) adds a generated column to
+`bob.passage_embeddings`, which rewrites the ~2 GB table under an exclusive
+lock. Searches wait for it; run it at a quiet time and allow more than the
+300 s wait above if the database is busy. A Bob image from robojan#30 or later
+needs this migration before it starts: its vector search reads the new
+column.
+
 ### Apply and route
 
 ```bash
