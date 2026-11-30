@@ -1,0 +1,54 @@
+# Roz is reachable only through the gateway's /roz/ route, which connects to
+# the NodePort from the lab LAN. As for the portal, kube-proxy forwards a
+# connection that lands on another node with that node's pod-network (Calico,
+# 10.244.0.0/16) source address, so the pod CIDR is allowed too. Roz calls Bob
+# in this namespace and its own database in the shared Postgres; it has no
+# other egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: robojan-roz
+  namespace: robojan
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: robojan-roz
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 192.168.1.0/24
+        - ipBlock:
+            cidr: 10.244.0.0/16
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: robojan-bob
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: glasslab-v2
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: glasslab-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
