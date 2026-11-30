@@ -84,6 +84,20 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: robojan-bob-postgres-provisioner
+        # ROBOJAN Roz (kubeadm/robojan/64-roz-deployment.yaml) and its
+        # one-shot database provisioner.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: robojan
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: robojan-roz
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: glasslab-v2
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: robojan-roz-postgres-provisioner
       ports:
         - protocol: TCP
           port: 5432

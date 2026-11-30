@@ -1,0 +1,149 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robojan-roz
+  namespace: robojan
+  labels:
+    app.kubernetes.io/name: robojan-roz
+    app.kubernetes.io/part-of: robojan
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: robojan-roz
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: robojan-roz
+        app.kubernetes.io/part-of: robojan
+    spec:
+      # Roz never calls the Kubernetes API.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: glasslab-ghcr-pull
+      containers:
+        - name: roz
+          # Built by ccny-glasslab/robojan CI on push to main; the tag is that
+          # main commit's full SHA. Bump it in a committed change. The image's
+          # CMD runs "django-admin migrate" and then gunicorn on 8000.
+          image: ghcr.io/ccny-glasslab/robojan-roz:a477abd6c7007c1c6322a3a9d6b051c11772d5ad
+          imagePullPolicy: IfNotPresent
+          env:
+            # Published at https://robojan.glasslab.org/roz/ next to the portal
+            # through the Azure edge relay. The gateway strips /roz/ before the
+            # request reaches this Service; ROZ_SCRIPT_NAME puts it back on
+            # every link, redirect, and cookie path.
+            - name: ROZ_DEBUG
+              value: "0"
+            - name: ROZ_SCRIPT_NAME
+              value: /roz
+            - name: ROZ_COOKIE_SECURE
+              value: "1"
+            - name: ROZ_BEHIND_TLS_PROXY
+              value: "1"
+            # Public names, plus the Service names the probes and in-cluster
+            # checks send as Host.
+            - name: ROZ_ALLOWED_HOSTS
+              value: robojan.glasslab.org,glasslab.org,robojan-roz,robojan-roz.robojan.svc.cluster.local,localhost,127.0.0.1
+            - name: ROZ_CSRF_TRUSTED_ORIGINS
+              value: https://robojan.glasslab.org,https://glasslab.org
+            - name: ROZ_BOB_URL
+              value: http://robojan-bob.robojan.svc.cluster.local:8080
+            - name: ROZ_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: robojan-roz
+                  key: ROZ_SECRET_KEY
+            - name: ROZ_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: robojan-roz
+                  key: ROZ_DATABASE_URL
+            - name: ROZ_BOB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: robojan-roz
+                  key: ROZ_BOB_TOKEN
+          ports:
+            - containerPort: 8000
+              name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10002
+            runAsGroup: 10002
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # ROZ_DATA_DIR and HOME. The database is Postgres, so nothing here
+            # needs to survive a restart.
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          # Django checks Host on every request, and kubelet probes send the
+          # pod IP, so the probes name the Service instead.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: robojan-roz
+            failureThreshold: 36
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: robojan-roz
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: robojan-roz
+            initialDelaySeconds: 10
+            periodSeconds: 20
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: robojan-roz
+  namespace: robojan
+  labels:
+    app.kubernetes.io/name: robojan-roz
+    app.kubernetes.io/part-of: robojan
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: robojan-roz
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30091

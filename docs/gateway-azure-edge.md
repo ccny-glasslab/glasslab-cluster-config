@@ -13,7 +13,7 @@ out. Files: [`live-config/azure-edge/`](../live-config/azure-edge/).
 | --- | --- | --- |
 | `glasslab.org`, `www.glasslab.org` | the Azure VM | the lab site, through the relay |
 | `ssh.glasslab.org` | `134.74.146.39` (gateway) | SSH. Use this as `HostName` for `glasslab-gateway` |
-| `robojan.glasslab.org` | the Azure VM | ROBOJAN search portal at `/robojan/`, public, gated by its Google sign-in |
+| `robojan.glasslab.org` | the Azure VM | ROBOJAN search portal at `/robojan/` (Google sign-in) and Roz at `/roz/` (Django accounts), public |
 | `*.glasslab.org` (if added) | the Azure VM | future services; each needs a gateway site and a HAProxy SNI entry |
 | `exam.glasslab.org` | `134.74.146.39` (gateway) | exam JupyterHub at `/exam/`, campus only, never relayed |
 
