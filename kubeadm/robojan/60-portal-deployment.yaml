@@ -43,7 +43,7 @@ spec:
         - name: portal
           # Built by ccny-glasslab/robojan CI on push to main; the tag is that
           # main commit's full SHA. Bump it in a committed change.
-          image: ghcr.io/ccny-glasslab/robojan-portal:1c71aa231086a590d01878cbfc55a99e4a2cbc0d
+          image: ghcr.io/ccny-glasslab/robojan-portal:61f899b2ed5388f40de62ece8f914ccc5bd4d85c
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
