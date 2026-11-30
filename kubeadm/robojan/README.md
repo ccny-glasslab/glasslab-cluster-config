@@ -136,20 +136,25 @@ sign-in is not configured.
 
 ### Set the whitelist
 
-`robojan-portal-config` ships with `PORTAL_ALLOWED_DOMAINS: ccny.cuny.edu` and
-five exact addresses: the operator's personal Gmail and CUNY login, and the
-PI's CCNY, CUNY login and personal Gmail addresses. Keep this file in step with
-the live ConfigMap, because applying it replaces the live list. The
-`ccny.cuny.edu` domain does not cover `login.cuny.edu` Google accounts, which
-most CUNY students and staff use: list those addresses exactly, or add
-`login.cuny.edu` as a domain only if every CUNY campus should have access. Do
-not add `gmail.com` as a domain unless every Gmail user should have access.
-Then:
+Two settings decide who gets in after Google sign-in:
+
+- `PORTAL_ALLOWED_DOMAINS` in `robojan-portal-config` (this repo): every
+  verified Google account in the domain, shipped as `ccny.cuny.edu`. That does
+  not cover `login.cuny.edu` accounts, which most CUNY students and staff use;
+  add `login.cuny.edu` only if every CUNY campus should have access, and never
+  add `gmail.com`.
+- `PORTAL_ALLOWED_EMAILS` in the `robojan-portal` Secret: exact addresses,
+  comma-separated. It is personal data, so it is never committed. To change it
+  without touching the other keys:
 
 ```bash
-kubectl -n robojan apply -f kubeadm/robojan/60-portal-deployment.yaml
+kubectl -n robojan patch secret robojan-portal --type merge \
+  -p '{"stringData":{"PORTAL_ALLOWED_EMAILS":"a@example.com,b@example.com"}}'
 kubectl -n robojan rollout restart deploy/robojan-portal
 ```
+
+Read the current list with
+`kubectl -n robojan get secret robojan-portal -o jsonpath='{.data.PORTAL_ALLOWED_EMAILS}' | base64 -d`.
 
 ### Migrate Bob
 

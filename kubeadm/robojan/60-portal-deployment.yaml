@@ -7,10 +7,9 @@ metadata:
     app.kubernetes.io/name: robojan-portal
     app.kubernetes.io/part-of: robojan
 data:
-  # Emails are exact addresses; domains admit every verified Google account in
-  # the domain. The shipped policy is the CCNY domain; add exact addresses or
-  # narrow the domain when the portal is limited to specific people.
-  PORTAL_ALLOWED_EMAILS: "tyler.laboekleint40@login.cuny.edu,tyleralk@gmail.com,mgrossberg@ccny.cuny.edu,michaelgrossberg77@login.cuny.edu,michaeldg@gmail.com"
+  # Domains admit every verified Google account in the domain. Exact addresses
+  # (PORTAL_ALLOWED_EMAILS) are personal data and live only in the
+  # robojan-portal Secret, never in this public repository.
   PORTAL_ALLOWED_DOMAINS: "ccny.cuny.edu"
 ---
 apiVersion: apps/v1
@@ -85,6 +84,15 @@ spec:
                 secretKeyRef:
                   name: robojan-portal
                   key: PORTAL_GOOGLE_CLIENT_SECRET
+                  optional: true
+            # Comma-separated exact addresses. Kept in the Secret because the
+            # list is personal data. Optional: without it only the domains in
+            # robojan-portal-config are admitted.
+            - name: PORTAL_ALLOWED_EMAILS
+              valueFrom:
+                secretKeyRef:
+                  name: robojan-portal
+                  key: PORTAL_ALLOWED_EMAILS
                   optional: true
           ports:
             - containerPort: 8000
