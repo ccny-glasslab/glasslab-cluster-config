@@ -65,6 +65,16 @@ spec:
             # <url>/evaluate/new/?artifact=<id> (64-roz-deployment.yaml).
             - name: PORTAL_ROZ_URL
               value: https://robojan.glasslab.org/roz
+            # The search map is built on OpenStreetMap. The portal fetches and
+            # caches tiles itself (the browser never contacts OSM) and follows
+            # the OSMF tile usage policy: an identifying User-Agent with this
+            # contact, a Referer of the map page, the server's cache lifetimes,
+            # two connections at most, and the attribution linked to
+            # openstreetmap.org/copyright. Egress is in 70-portal-network-policy.
+            - name: PORTAL_TILE_URL
+              value: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+            - name: PORTAL_TILE_CONTACT
+              value: https://github.com/ccny-glasslab/robojan
             - name: PORTAL_BOB_TOKEN
               valueFrom:
                 secretKeyRef:

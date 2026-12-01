@@ -25,7 +25,7 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | `45-bob-migrate-job.yaml` | robojan | One-shot `python -m bob migrate` before a Bob rollout |
 | `50-network-policy.yaml` | robojan | Bob accepts traffic only from the `robojan` namespace |
 | `60-portal-deployment.yaml` | robojan | Portal ConfigMap, Deployment, and NodePort Service on 30090 |
-| `70-portal-network-policy.yaml` | robojan | Portal ingress from the lab LAN; egress to Bob, DNS, and Google OAuth |
+| `70-portal-network-policy.yaml` | robojan | Portal ingress from the lab LAN; egress to Bob, DNS, Google OAuth, and OpenStreetMap tiles |
 | `64-roz-deployment.yaml` | robojan | Roz Deployment and NodePort Service on 30091 |
 | `74-roz-network-policy.yaml` | robojan | Roz ingress from the lab LAN; egress to Bob, Postgres, and DNS |
 | `80-bob-retention-cronjob.yaml` | robojan | Monthly `python -m bob retain` with the default 365/90/365-day windows |
