@@ -43,7 +43,7 @@ spec:
         - name: portal
           # Built by ccny-glasslab/robojan CI on push to main; the tag is that
           # main commit's full SHA. Bump it in a committed change.
-          image: ghcr.io/ccny-glasslab/robojan-portal:a477abd6c7007c1c6322a3a9d6b051c11772d5ad
+          image: ghcr.io/ccny-glasslab/robojan-portal:a1f28a692f08984d3e54b1140cf50ec6d727f075
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
@@ -65,6 +65,16 @@ spec:
             # <url>/evaluate/new/?artifact=<id> (64-roz-deployment.yaml).
             - name: PORTAL_ROZ_URL
               value: https://robojan.glasslab.org/roz
+            # The search map is built on OpenStreetMap. The portal fetches and
+            # caches tiles itself (the browser never contacts OSM) and follows
+            # the OSMF tile usage policy: an identifying User-Agent with this
+            # contact, a Referer of the map page, the server's cache lifetimes,
+            # two connections at most, and the attribution linked to
+            # openstreetmap.org/copyright. Egress is in 70-portal-network-policy.
+            - name: PORTAL_TILE_URL
+              value: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+            - name: PORTAL_TILE_CONTACT
+              value: https://github.com/ccny-glasslab/robojan
             - name: PORTAL_BOB_TOKEN
               valueFrom:
                 secretKeyRef:
