@@ -23,6 +23,7 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | `35-provision-minio-job.yaml` | glasslab-v2 | Creates the versioned bucket and Bob's scoped user |
 | `40-bob-deployment.yaml` | robojan | Bob Deployment and ClusterIP Service on 8080 |
 | `45-bob-migrate-job.yaml` | robojan | One-shot `python -m bob migrate` before a Bob rollout |
+| `46-bob-places-job.yaml` | robojan | One-shot `python -m bob places`: finds and geocodes places for the search map; re-run after each corpus load |
 | `50-network-policy.yaml` | robojan | Bob accepts traffic only from the `robojan` namespace |
 | `60-portal-deployment.yaml` | robojan | Portal ConfigMap, Deployment, and NodePort Service on 30090 |
 | `70-portal-network-policy.yaml` | robojan | Portal ingress from the lab LAN; egress to Bob, DNS, Google OAuth, and OpenStreetMap tiles |
@@ -171,6 +172,22 @@ kubectl -n robojan wait --for=condition=complete --timeout=300s job/robojan-bob-
 
 Jobs are immutable. Delete the completed Job before a later migration:
 `kubectl -n robojan delete job robojan-bob-migrate`.
+
+### Places for the search map
+
+Migration `0006_passage_places.sql` (robojan#38) adds the place tables; it is
+quick and takes no table locks beyond its own. After the new Bob image is
+rolled, scan the corpus once (and again after each corpus load):
+
+```bash
+kubectl -n robojan delete job robojan-bob-places --ignore-not-found
+kubectl apply -f kubeadm/robojan/46-bob-places-job.yaml
+kubectl -n robojan wait --for=condition=complete --timeout=1800s job/robojan-bob-places
+kubectl -n robojan logs job/robojan-bob-places | tail -1
+```
+
+The map is built on OpenStreetMap tiles that the portal fetches through the
+443 egress in `70-portal-network-policy.yaml`.
 
 Migration `0005_embedding_prefix.sql` (robojan#30, fixed in #31) drops the unused IVFFlat index and adds a generated column to
 `bob.passage_embeddings`, which rewrites the ~2 GB table under an exclusive
