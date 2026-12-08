@@ -95,8 +95,12 @@ spec:
   claimRef:
     namespace: glasslab-v2
     name: glasslab-nats-data
-  local:
+  # hostPath with DirectoryOrCreate (the same node-pinned pattern as the exam
+  # hub DB PV on node03) so the kubelet creates the directory; a `local` PV
+  # needs it pre-created on the node.
+  hostPath:
     path: /var/lib/glasslab-v2/nats
+    type: DirectoryOrCreate
   nodeAffinity:
     required:
       nodeSelectorTerms:
