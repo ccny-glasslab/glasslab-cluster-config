@@ -11,7 +11,7 @@ It exists to advance issue `#13`.
 | `Postgres` | local PV on `node01` | loss of `node01` | backup/restore first, deliberate HA later | database semantics matter more than easy mobility |
 | `MinIO` | local PV on `node01` | loss of `node01` | backup/restore first, possible mirroring later | artifact storage matters, but casual NFS primary storage is still a poor first move |
 | `OpenClaw` writable state | local PV on `node01` | loss of `node01` | backup/restore now, shared-storage relocation test next | state is relatively small and operator continuity matters |
-| `NATS` JetStream | local PV on `node05` | loss of `node05` | backup/restore now, shared-storage or replication decision later | smaller state than the databases, but still not worth casual complexity yet |
+| `NATS` JetStream | local PV on `node03` (was `node05` until its 2026-11-14 failure) | loss of `node03` | backup/restore now, shared-storage or replication decision later | smaller state than the databases, but still not worth casual complexity yet |
 | shared datasets | NFS RWX | NFS server / export | keep shared path | already a good fit for shared storage |
 | shared artifacts | NFS RWX | NFS server / export | keep shared path | already a good fit for shared storage |
 

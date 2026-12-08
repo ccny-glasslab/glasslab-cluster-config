@@ -12,7 +12,7 @@ Glasslab v2 is live, but its durable-storage story is still in the bring-up phas
   live beside workflow metadata without introducing a separate vector database
 - Postgres uses a static local PV/PVC on `node01`
 - MinIO uses a static local PV/PVC on `node01`
-- NATS uses an explicit static local PV/PVC on `node05`
+- NATS uses an explicit static local PV/PVC on `node03` (moved from `node05` after its 2026-11-14 failure; restarted empty)
 
 This means the current live path is partially durable:
 
@@ -48,7 +48,7 @@ Current committed first step:
 - `kubeadm/glasslab-v2/storage/10-static-local-pv.yaml` binds:
   - `glasslab-postgres-data` to `/var/lib/glasslab-v2/postgres` on `node01`
   - `glasslab-minio-data` to `/var/lib/glasslab-v2/minio` on `node01`
-  - `glasslab-nats-data` to `/var/lib/glasslab-v2/nats` on `node05`
+  - `glasslab-nats-data` to `/var/lib/glasslab-v2/nats` on `node03`
 - `kubeadm/glasslab-v2/storage/20-nfs-static-pv.yaml` binds:
   - `glasslab-shared-datasets` to `192.168.1.207:/volume1/backup/glasslab-v2/shared-datasets`
   - `glasslab-shared-artifacts` to `192.168.1.207:/volume1/backup/glasslab-v2/shared-artifacts`
@@ -76,7 +76,7 @@ Future storage placeholders live under `kubeadm/glasslab-v2/storage/`.
 ### Ephemeral is acceptable for now
 
 - `workflow-api`: stateless deployment with private GHCR image pulls via `glasslab-ghcr-pull`
-- NATS: single-instance JetStream on retained local storage on `node05`
+- NATS: single-instance JetStream on retained local storage on `node03`
 
 ### Artifact direction
 

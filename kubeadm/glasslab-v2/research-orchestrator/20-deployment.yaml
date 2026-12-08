@@ -22,7 +22,7 @@ spec:
       serviceAccountName: glasslab-research-orchestrator
       automountServiceAccountToken: false
       nodeSelector:
-        kubernetes.io/hostname: node05
+        kubernetes.io/hostname: node03
       imagePullSecrets:
         - name: glasslab-ghcr-pull
       securityContext:

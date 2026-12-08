@@ -4,7 +4,7 @@ This runbook covers the first backup/restore path for the local-PV-backed Glassl
 
 - Postgres on `node01`
 - MinIO on `node01`
-- NATS JetStream data on `node05`
+- NATS JetStream data on `node03`
 
 These procedures are about surviving node-local disk loss or accidental service data loss before true multi-node failover exists.
 
@@ -14,7 +14,7 @@ Tracked local PV paths:
 
 - Postgres: `/var/lib/glasslab-v2/postgres` on `node01`
 - MinIO: `/var/lib/glasslab-v2/minio` on `node01`
-- NATS: `/var/lib/glasslab-v2/nats` on `node05`
+- NATS: `/var/lib/glasslab-v2/nats` on `node03`
 
 Tracked PVC names:
 
@@ -74,12 +74,12 @@ Why:
 
 ## NATS Backup
 
-Use the same temporary-pod pattern, but mount `glasslab-nats-data` on `node05`.
+Use the same temporary-pod pattern, but mount `glasslab-nats-data` on `node03`.
 
 Minimal sequence:
 
 1. if possible, stop writes briefly by scaling NATS down
-2. mount `glasslab-nats-data` in a temporary pod on `node05`
+2. mount `glasslab-nats-data` in a temporary pod on `node03`
 3. archive `/mnt/nats`
 4. copy the archive off-host
 5. for restore, scale NATS down, extract the archive back into the mounted path, then scale back up

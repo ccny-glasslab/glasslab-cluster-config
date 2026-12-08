@@ -33,11 +33,11 @@ class OrchestratorNetworkPolicyTests(unittest.TestCase):
         ingress = policy["spec"]["ingress"]
         self.assertEqual(len(ingress), 1)
         self.assertEqual(ingress[0]["ports"], [{"protocol": "TCP", "port": 8080}])
-        # The only peer is the node CIDR (kubelet probes). Any podSelector
+        # The only peer is the node03 CIDR (kubelet probes). Any podSelector
         # peer would reopen pod-to-pod ingress, so none is permitted.
         self.assertEqual(
             ingress[0]["from"],
-            [{"ipBlock": {"cidr": "192.168.1.47/32"}}],
+            [{"ipBlock": {"cidr": "192.168.1.50/32"}}],
         )
 
     def test_rollout_applies_the_orchestrator_ingress_policy(self) -> None:
