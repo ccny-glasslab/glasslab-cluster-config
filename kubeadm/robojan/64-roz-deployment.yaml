@@ -30,7 +30,7 @@ spec:
           # Built by ccny-glasslab/robojan CI on push to main; the tag is that
           # main commit's full SHA. Bump it in a committed change. The image's
           # CMD runs "django-admin migrate" and then gunicorn on 8000.
-          image: ghcr.io/ccny-glasslab/robojan-roz:3cb899d6ea6c646e581d572d6cbd12d1b64cbbb4
+          image: ghcr.io/ccny-glasslab/robojan-roz:e12622909c12463827b579cdbea659144ec13606
           imagePullPolicy: IfNotPresent
           env:
             # Published at https://robojan.glasslab.org/roz/ next to the portal
