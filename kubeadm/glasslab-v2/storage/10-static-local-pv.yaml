@@ -79,7 +79,12 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: glasslab-v2-nats-data-pv
+  # node05 failed on 2026-11-14. The original glasslab-v2-nats-data-pv kept
+  # its JetStream data on node05's disk and its node affinity cannot be
+  # changed, so NATS restarts on a fresh volume on node03. The old PV object
+  # is retained (reclaim policy Retain) and untracked here, so its data can
+  # be inspected if node05 comes back.
+  name: glasslab-v2-nats-data-node03-pv
 spec:
   capacity:
     storage: 5Gi
@@ -99,7 +104,7 @@ spec:
             - key: kubernetes.io/hostname
               operator: In
               values:
-                - node05
+                - node03
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -108,7 +113,7 @@ metadata:
   namespace: glasslab-v2
 spec:
   storageClassName: ""
-  volumeName: glasslab-v2-nats-data-pv
+  volumeName: glasslab-v2-nats-data-node03-pv
   accessModes:
     - ReadWriteOnce
   resources:

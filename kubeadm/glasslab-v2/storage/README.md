@@ -19,7 +19,7 @@ The current live durable-storage plan is:
 
 - `glasslab-postgres-data` on `node01` at `/var/lib/glasslab-v2/postgres`
 - `glasslab-minio-data` on `node01` at `/var/lib/glasslab-v2/minio`
-- `glasslab-nats-data` on `node05` at `/var/lib/glasslab-v2/nats`
+- `glasslab-nats-data` on `node03` at `/var/lib/glasslab-v2/nats` (moved from `node05` after it failed on 2026-11-14; started empty)
 
 The current tracked shared-storage plan is:
 

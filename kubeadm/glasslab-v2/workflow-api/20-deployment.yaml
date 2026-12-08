@@ -14,7 +14,7 @@ spec:
         app.kubernetes.io/name: glasslab-workflow-api
     spec:
       nodeSelector:
-        kubernetes.io/hostname: node05
+        kubernetes.io/hostname: node03
       serviceAccountName: glasslab-workflow-api
       # Kubernetes job submission calls load_incluster_config()
       # (app/job_submission.py), so the projected ServiceAccount token must be

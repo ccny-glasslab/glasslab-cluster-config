@@ -7,7 +7,7 @@
 #
 # The node /32 carve-out exists solely for the kubelet httpGet liveness and
 # readiness probes on port 8080, which originate from the node hosting the
-# pod. The deployment pins the pod to node05 (192.168.1.47) via its
+# pod. The deployment pins the pod to node03 (192.168.1.50) via its
 # nodeSelector; if that pin changes, update this CIDR or the probes will fail
 # and the pod will be removed from the Service endpoints.
 apiVersion: networking.k8s.io/v1
@@ -24,7 +24,7 @@ spec:
   ingress:
     - from:
         - ipBlock:
-            cidr: 192.168.1.47/32
+            cidr: 192.168.1.50/32
       ports:
         - protocol: TCP
           port: 8080
