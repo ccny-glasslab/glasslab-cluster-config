@@ -24,6 +24,7 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | `40-bob-deployment.yaml` | robojan | Bob Deployment and ClusterIP Service on 8080 |
 | `45-bob-migrate-job.yaml` | robojan | One-shot `python -m bob migrate` before a Bob rollout |
 | `46-bob-places-job.yaml` | robojan | One-shot `python -m bob places`: finds and geocodes places for the search map; re-run after each corpus load |
+| `47-bob-entities-job.yaml` | robojan | One-shot `python -m bob entities`: people, organizations, groups, and places for entity search; run after the places Job |
 | `50-network-policy.yaml` | robojan | Bob accepts traffic only from the `robojan` namespace |
 | `60-portal-deployment.yaml` | robojan | Portal ConfigMap, Deployment, and NodePort Service on 30090 |
 | `70-portal-network-policy.yaml` | robojan | Portal ingress from the lab LAN; egress to Bob, DNS, Google OAuth, and OpenStreetMap tiles |
@@ -188,6 +189,23 @@ kubectl -n robojan logs job/robojan-bob-places | tail -1
 
 The map is built on OpenStreetMap tiles that the portal fetches through the
 443 egress in `70-portal-network-policy.yaml`.
+
+### Entities for entity search
+
+Migrations `0007_entities.sql`, `0008_entity_relations.sql`, and
+`0009_annotations.sql` (robojan#42, #44) add the entity, relationship, and
+annotation tables. After the places Job, scan the corpus for entities (and
+again after each corpus load or place-resolver change, since a passage
+rescanned for places is rescanned for entities):
+
+```bash
+kubectl -n robojan delete job robojan-bob-entities --ignore-not-found
+kubectl apply -f kubeadm/robojan/47-bob-entities-job.yaml
+kubectl -n robojan wait --for=condition=complete --timeout=1800s job/robojan-bob-entities
+kubectl -n robojan logs job/robojan-bob-entities | tail -1
+```
+
+The first full scan (2026-12-08, 433 artifacts) took about 7 minutes.
 
 Migration `0005_embedding_prefix.sql` (robojan#30, fixed in #31) drops the unused IVFFlat index and adds a generated column to
 `bob.passage_embeddings`, which rewrites the ~2 GB table under an exclusive

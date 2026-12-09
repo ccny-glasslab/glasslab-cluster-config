@@ -1,0 +1,71 @@
+# One-shot entity scan (robojan#42): spaCy finds people, organizations, groups,
+# facilities, events and laws in every passage not yet scanned with the image's
+# method, and links every geocoded place from the place scan. Entity search
+# (mode "entity") and the knowledge graph read the result; nothing leaves the
+# cluster. Safe to re-run; it skips what is done. Run after migration 0007 and
+# after 46-bob-places-job.yaml, since a passage rescanned for places is
+# rescanned for entities (~7 min for the current corpus). Same image and
+# Secret as Bob.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: robojan-bob-entities
+  namespace: robojan
+  labels:
+    app.kubernetes.io/name: robojan-bob-entities
+    app.kubernetes.io/part-of: robojan
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: robojan-bob
+        app.kubernetes.io/component: entities
+        app.kubernetes.io/part-of: robojan
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: glasslab-ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: entities
+          image: ghcr.io/ccny-glasslab/robojan-bob:77c108d9c70d3e3058e8e2dd44b6a64c2bac73b0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "bob", "entities"]
+          envFrom:
+            - secretRef:
+                name: robojan-bob
+          # The pod carries the robojan-bob label so the shared Postgres and
+          # MinIO ingress policies admit it. A failing readiness probe keeps
+          # the Service from routing to a process that does not listen on 8080.
+          readinessProbe:
+            exec:
+              command: ["python", "-c", "raise SystemExit(1)"]
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1536Mi
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
