@@ -33,6 +33,10 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | `80-bob-retention-cronjob.yaml` | robojan | Monthly `python -m bob retain` with the default 365/90/365-day windows |
 | `85-thumbnail-prewarm-job.yaml` | robojan | One-off render of every PDF's first-page thumbnail into the object store |
 
+Daily logical backups are owned by `kubeadm/glasslab-v2/backup/robojan-backup.yaml`
+because they write to the shared-artifacts NFS PVC. See
+[the ROBOJAN backup runbook](../../docs/glasslab-v2/runbooks/robojan-backup.md).
+
 ## First rollout (M1)
 
 Run from the canonical checkout on the provisioner:
