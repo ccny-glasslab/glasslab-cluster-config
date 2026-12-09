@@ -44,6 +44,13 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: robojan-bob-minio-provisioner
+        # ROBOJAN logical backup Job (kubeadm/glasslab-v2/backup).
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: glasslab-v2
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: robojan-backup
       ports:
         - protocol: TCP
           port: 9000

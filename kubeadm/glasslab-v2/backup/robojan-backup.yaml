@@ -1,0 +1,195 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: robojan-backup-scripts
+  namespace: glasslab-v2
+  labels:
+    app.kubernetes.io/name: robojan-backup
+data:
+  postgres-backup.sh: |
+    #!/bin/sh
+    set -eu
+    root=/backup/robojan/postgres
+    timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+    out="$root/$timestamp"
+    mkdir -p "$out"
+    pg_dump --format=custom --no-owner --no-privileges \
+      --dbname=robojan_bob --file="$out/robojan_bob.dump"
+    pg_dump --format=custom --no-owner --no-privileges \
+      --dbname=robojan_roz --file="$out/robojan_roz.dump"
+    find "$root" -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -rf {} +
+    echo "postgres backup complete: $out"
+  minio-backup.py: |
+    import datetime
+    import os
+    import pathlib
+    import shutil
+
+    from minio import Minio
+
+    endpoint = os.environ["MINIO_ENDPOINT"]
+    bucket = os.environ["MINIO_BUCKET"]
+    client = Minio(
+        endpoint,
+        access_key=os.environ["MINIO_ACCESS_KEY"],
+        secret_key=os.environ["MINIO_SECRET_KEY"],
+        secure=False,
+    )
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    timestamp = now.strftime("%Y%m%dT%H%M%SZ")
+    root = pathlib.Path("/backup/robojan/minio")
+    out = root / timestamp
+    out.mkdir(parents=True, exist_ok=True)
+
+    count = 0
+    total = 0
+    for obj in client.list_objects(bucket, recursive=True):
+        dest = out / obj.object_name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        client.fget_object(bucket, obj.object_name, str(dest))
+        count += 1
+        total += obj.size
+
+    cutoff = (now - datetime.timedelta(days=14)).strftime("%Y%m%dT%H%M%SZ")
+    for old in root.iterdir():
+        if old.is_dir() and old.name < cutoff:
+            shutil.rmtree(old)
+
+    print(f"minio backup complete: {out} objects={count} bytes={total}")
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: robojan-backup
+  namespace: glasslab-v2
+  labels:
+    app.kubernetes.io/name: robojan-backup
+    app.kubernetes.io/part-of: robojan
+spec:
+  schedule: "30 3 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: robojan-backup
+            app.kubernetes.io/part-of: robojan
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+            - name: glasslab-ghcr-pull
+          containers:
+            - name: postgres
+              image: pgvector/pgvector@sha256:ccc6e83d6e35e931dc7c5def2022729d5a6c370318d099181995567ff1fb4d6b
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "/scripts/postgres-backup.sh"]
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: PGHOST
+                  value: glasslab-postgres.glasslab-v2.svc.cluster.local
+                - name: PGPORT
+                  value: "5432"
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: glasslab-v2-postgres
+                      key: POSTGRES_USER
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: glasslab-v2-postgres
+                      key: POSTGRES_PASSWORD
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 10001
+                runAsGroup: 10001
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+            - name: minio
+              image: ghcr.io/ccny-glasslab/robojan-bob:05e0c4cdb88d076739123cfb8869f51870c92d1c
+              imagePullPolicy: IfNotPresent
+              command: ["python", "/scripts/minio-backup.py"]
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: PYTHONUNBUFFERED
+                  value: "1"
+                - name: MINIO_ENDPOINT
+                  value: glasslab-minio.glasslab-v2.svc.cluster.local:9000
+                - name: MINIO_BUCKET
+                  value: robojan-originals
+                - name: MINIO_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: robojan-bob-minio
+                      key: MINIO_ACCESS_KEY
+                - name: MINIO_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: robojan-bob-minio
+                      key: MINIO_SECRET_KEY
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 10001
+                runAsGroup: 10001
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: scripts
+              configMap:
+                name: robojan-backup-scripts
+            - name: backup
+              persistentVolumeClaim:
+                claimName: glasslab-shared-artifacts
+            - name: tmp
+              emptyDir: {}

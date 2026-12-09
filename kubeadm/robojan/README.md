@@ -39,6 +39,10 @@ required topology spread across `kubernetes.io/hostname`. The three always-on
 apps therefore land on three different workers instead of all sharing node01
 with Postgres and MinIO.
 
+Daily logical backups are owned by `kubeadm/glasslab-v2/backup/robojan-backup.yaml`
+because they write to the shared-artifacts NFS PVC. See
+[the ROBOJAN backup runbook](../../docs/glasslab-v2/runbooks/robojan-backup.md).
+
 ## First rollout (M1)
 
 Run from the canonical checkout on the provisioner:
