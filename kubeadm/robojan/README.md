@@ -34,6 +34,11 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | `80-bob-retention-cronjob.yaml` | robojan | Monthly `python -m bob retain` with the default 365/90/365-day windows |
 | `85-thumbnail-prewarm-job.yaml` | robojan | One-off render of every PDF's first-page thumbnail into the object store |
 
+Bob, the portal, and Roz carry `app.kubernetes.io/part-of: robojan` and a
+required topology spread across `kubernetes.io/hostname`. The three always-on
+apps therefore land on three different workers instead of all sharing node01
+with Postgres and MinIO.
+
 ## First rollout (M1)
 
 Run from the canonical checkout on the provisioner:
