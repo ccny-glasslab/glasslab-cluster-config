@@ -44,13 +44,13 @@ spec:
             - name: BOB_S3_SECURE
               value: "false"
             - name: BOB_EMBEDDINGS_URL
-              value: http://192.168.1.17:11434/v1
+              value: http://192.168.1.8:11434/v1
             - name: BOB_EMBEDDINGS_MODEL
               value: qwen3-embedding:8b
             - name: BOB_EMBEDDINGS_DIMENSIONS
               value: "4096"
             - name: BOB_RERANK_URL
-              value: http://192.168.1.17:11435
+              value: http://192.168.1.14:11435
             - name: BOB_RERANK_MODEL
               value: bge-reranker-v2-m3
             - name: BOB_RERANK_CANDIDATES
