@@ -1,0 +1,35 @@
+# Named researchers reach Bob's API with `kubectl port-forward` from the
+# provisioner (Bob is ClusterIP only; see 50-network-policy.yaml). Each person
+# still needs their own token in BOB_API_TOKENS; this Role only opens the route.
+# Grants are per user, not per group, so contributor-observer access alone
+# does not reach robojan.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: robojan-bob-portforward
+  namespace: robojan
+rules:
+  - apiGroups: [""]
+    resources: ["services"]
+    resourceNames: ["robojan-bob"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: robojan-bob-portforward
+  namespace: robojan
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: User
+    name: sahafkhan
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: robojan-bob-portforward
