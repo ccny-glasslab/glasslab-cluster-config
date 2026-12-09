@@ -93,10 +93,10 @@ export KUBECONFIG=/home/glasslab/.kube/config
 
 ## Vector search
 
-Bob embeds each passage through the lab's Ollama service on the exo Mac
-`192.168.1.17:11434` (`qwen3-embedding:8b`, 4096 dimensions). It runs as the
-`com.glasslab.ollama` launch daemon and listens on the lab network without
-authentication, like the exo endpoint. `POST /search` takes
+Bob embeds each passage through the lab's Ollama service on the Mac at
+`192.168.1.8:11434` (`qwen3-embedding:8b`, 4096 dimensions). It runs as the
+`com.glasslab.ollama-embed` LaunchAgent and listens on the lab network without
+authentication. `POST /search` takes
 `mode: keyword | vector | hybrid`; keyword is the default, so Bob keeps working
 when the Mac is down.
 
@@ -104,8 +104,8 @@ The Postgres provisioning Job creates the `vector` extension in `robojan_bob`
 and must be re-run before a Bob image that uses it starts. The index has no
 HNSW index because pgvector caps `hnsw` at 2000 dimensions.
 
-Reranking uses `bge-reranker-v2-m3` (Q8, 568M) through llama.cpp on the same
-Mac at `192.168.1.17:11435` (launch daemon `com.glasslab.rerank`, 811 MB). Bob
+Reranking uses `bge-reranker-v2-m3` (Q8, 568M) through llama.cpp on the Mac
+Studio at `192.168.1.14:11435` (launch daemon `com.glasslab.rerank`, 811 MB). Bob
 re-sorts the top 50 fused candidates; if the service is down, results keep
 their fused order and the run records a `partial` error.
 
