@@ -55,6 +55,10 @@ spec:
               value: bge-reranker-v2-m3
             - name: BOB_RERANK_CANDIDATES
               value: "50"
+            # Client accounts that may name the signed-in person in
+            # X-Robojan-Acting-For until Keycloak passes the person's own token.
+            - name: BOB_DELEGATING_SUBJECTS
+              value: "portal,roz"
             # Exact cosine scan over the vector table; 5 s default timed out
             # while a corpus load shared the pod's single CPU.
             - name: BOB_SEARCH_TIMEOUT_MS
