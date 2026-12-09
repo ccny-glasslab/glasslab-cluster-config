@@ -16,6 +16,7 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | File | Namespace | What it is |
 | --- | --- | --- |
 | `00-namespace.yaml` | — | `robojan`, Pod Security `restricted` |
+| `05-resource-governance.yaml` | robojan | Namespace CPU/memory/pod/PVC quota and default container limits |
 | `10-secret.example.yaml` | both | Secret contracts (documentation only) |
 | `20-provision-postgres-job.yaml` | glasslab-v2 | Creates role and database `robojan_bob` |
 | `22-provision-roz-postgres-job.yaml` | glasslab-v2 | Creates role and database `robojan_roz` |
