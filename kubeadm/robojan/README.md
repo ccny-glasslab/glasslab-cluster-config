@@ -109,6 +109,11 @@ Studio at `192.168.1.14:11435` (launch daemon `com.glasslab.rerank`, 811 MB). Bo
 re-sorts the top 50 fused candidates; if the service is down, results keep
 their fused order and the run records a `partial` error.
 
+Bob's egress is limited to shared Postgres/MinIO, cluster DNS, and the two
+model hosts. The Macs themselves must reject other lab clients with the pf
+anchor installed by
+[the ROBOJAN model-host firewall runbook](../../docs/glasslab-v2/runbooks/robojan-model-firewall.md).
+
 ## Search portal
 
 The portal is a separate FastAPI service in this namespace. A person signs in
