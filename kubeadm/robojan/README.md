@@ -16,6 +16,7 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | File | Namespace | What it is |
 | --- | --- | --- |
 | `00-namespace.yaml` | — | `robojan`, Pod Security `restricted` |
+| `05-resource-governance.yaml` | robojan | Namespace CPU/memory/pod/PVC quota and default container limits |
 | `10-secret.example.yaml` | both | Secret contracts (documentation only) |
 | `20-provision-postgres-job.yaml` | glasslab-v2 | Creates role and database `robojan_bob` |
 | `22-provision-roz-postgres-job.yaml` | glasslab-v2 | Creates role and database `robojan_roz` |
@@ -32,6 +33,11 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | `74-roz-network-policy.yaml` | robojan | Roz ingress from the lab LAN; egress to Bob, Postgres, and DNS |
 | `80-bob-retention-cronjob.yaml` | robojan | Monthly `python -m bob retain` with the default 365/90/365-day windows |
 | `85-thumbnail-prewarm-job.yaml` | robojan | One-off render of every PDF's first-page thumbnail into the object store |
+
+Bob, the portal, and Roz carry `app.kubernetes.io/part-of: robojan` and a
+required topology spread across `kubernetes.io/hostname`. The three always-on
+apps therefore land on three different workers instead of all sharing node01
+with Postgres and MinIO.
 
 Daily logical backups are owned by `kubeadm/glasslab-v2/backup/robojan-backup.yaml`
 because they write to the shared-artifacts NFS PVC. See
@@ -112,6 +118,11 @@ Reranking uses `bge-reranker-v2-m3` (Q8, 568M) through llama.cpp on the Mac
 Studio at `192.168.1.14:11435` (launch daemon `com.glasslab.rerank`, 811 MB). Bob
 re-sorts the top 50 fused candidates; if the service is down, results keep
 their fused order and the run records a `partial` error.
+
+Bob's egress is limited to shared Postgres/MinIO, cluster DNS, and the two
+model hosts. The Macs themselves must reject other lab clients with the pf
+anchor installed by
+[the ROBOJAN model-host firewall runbook](../../docs/glasslab-v2/runbooks/robojan-model-firewall.md).
 
 ## Search portal
 

@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: robojan-quota
+  namespace: robojan
+spec:
+  hard:
+    requests.cpu: "4"
+    requests.memory: 8Gi
+    limits.cpu: "8"
+    limits.memory: 16Gi
+    pods: "30"
+    persistentvolumeclaims: "2"
+    requests.storage: 100Gi
+    requests.nvidia.com/gpu: "0"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: robojan-limits
+  namespace: robojan
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      default:
+        cpu: "1"
+        memory: 1Gi
+      max:
+        cpu: "4"
+        memory: 8Gi
+      min:
+        cpu: 10m
+        memory: 16Mi
