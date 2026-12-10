@@ -50,7 +50,7 @@ spec:
         - name: portal
           # Built by ccny-glasslab/robojan CI on push to main; the tag is that
           # main commit's full SHA. Bump it in a committed change.
-          image: ghcr.io/ccny-glasslab/robojan-portal:05e0c4cdb88d076739123cfb8869f51870c92d1c
+          image: ghcr.io/ccny-glasslab/robojan-portal:d2d53bc50b640a01fba2d412b6729aa3f7c6bd2b
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
@@ -82,6 +82,22 @@ spec:
               value: https://tile.openstreetmap.org/{z}/{x}/{y}.png
             - name: PORTAL_TILE_CONTACT
               value: https://github.com/ccny-glasslab/robojan
+            # Kind-of-source labels and filter (robojan#56). The file names
+            # case folders, so it is created on the provisioner from the
+            # operator's copy and never committed:
+            #   kubectl -n robojan create configmap robojan-portal-source-categories \
+            #     --from-file=source-categories.json=<local file>
+            # optional: without it the portal shows results unlabelled.
+            - name: PORTAL_SOURCE_CATEGORIES_FILE
+              value: /etc/robojan/source-categories/source-categories.json
+            # "Start here" cards on the empty search page (robojan#49):
+            # Label | mode | query | note, ";"-separated.
+            - name: PORTAL_FEATURED_SEARCHES
+              value: >-
+                Follow Douglas Latchford | entity | Douglas Latchford | People, places and documents around one dealer;
+                Ask a question | hybrid | who sold the statue to the museum | Finds answers worded differently from the question;
+                Forged provenance | hybrid | forged provenance documents | Compare court records, reporting and team analysis;
+                Koh Ker | hybrid | Koh Ker temple looted | Where the statues came from
             - name: PORTAL_BOB_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -129,6 +145,9 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: source-categories
+              mountPath: /etc/robojan/source-categories
+              readOnly: true
           resources:
             requests:
               cpu: 25m
@@ -158,6 +177,10 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi
+        - name: source-categories
+          configMap:
+            name: robojan-portal-source-categories
+            optional: true
 ---
 apiVersion: v1
 kind: Service
