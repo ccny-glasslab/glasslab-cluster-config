@@ -35,9 +35,12 @@ provisioner Jobs, and the existing workflow-api scoped-user provisioner.
 | `85-thumbnail-prewarm-job.yaml` | robojan | One-off render of every PDF's first-page thumbnail into the object store |
 
 Bob, the portal, and Roz carry `app.kubernetes.io/part-of: robojan` and a
-required topology spread across `kubernetes.io/hostname`. The three always-on
-apps therefore land on three different workers instead of all sharing node01
-with Postgres and MinIO.
+preferred (`ScheduleAnyway`) topology spread across `kubernetes.io/hostname`,
+so the three always-on apps land on different workers when they can instead of
+all sharing node01 with Postgres and MinIO. It is not `DoNotSchedule`: Bob's
+Jobs carry the same label, and the NotReady node05 and the control plane count
+as empty domains, so a required spread left a rollout Pending whenever a Job
+held the only free worker, and would strand an app if another worker died.
 
 Daily logical backups are owned by `kubeadm/glasslab-v2/backup/robojan-backup.yaml`
 because they write to the shared-artifacts NFS PVC. See

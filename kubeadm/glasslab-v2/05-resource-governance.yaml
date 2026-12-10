@@ -5,10 +5,10 @@ metadata:
   namespace: glasslab-v2
 spec:
   hard:
-    requests.cpu: "16"
-    requests.memory: 32Gi
-    limits.cpu: "32"
-    limits.memory: 64Gi
+    requests.cpu: "24"
+    requests.memory: 48Gi
+    limits.cpu: "40"
+    limits.memory: 96Gi
     pods: "100"
     persistentvolumeclaims: "10"
     requests.storage: 6Ti
