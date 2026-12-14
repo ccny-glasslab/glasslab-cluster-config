@@ -1,155 +1,218 @@
 # Glasslab Current Handoff
 
-Last updated: 2026-09-16
+Last updated: **2026-12-14**. This replaces the stale 2026-09-16 checkpoint.
 
-This is the compact current-state checkpoint for switching human or coding
-agents. Read `AGENTS.md` first for stable rules, architecture, vocabulary,
-access paths, and live inspection commands. Read `TODO.md` for the prioritized
-work queue and `docs/glasslab-v2/current/README.md` for the current docs index.
+Read `AGENTS.md` first for stable rules and vocabulary. The ownership and access
+transfer procedure is in
+[`docs/handoffs/2026-12-14-operations-ownership.md`](docs/handoffs/2026-12-14-operations-ownership.md).
+The authoritative work queue is GitHub Issues; `TODO.md` is only a priority
+index.
+
+## Read First
+
+- `AGENTS.md`
+- `docs/access-topology.md`
+- `docs/identity-management.md`
+- `docs/gateway-azure-edge.md`
+- `docs/glasslab-v2/current/README.md`
+- `docs/glasslab-v2/secrets-and-dr.md`
+- `docs/security/operator-secret-enrollment.md`
 
 ## State Layers
 
-Three distinct layers of truth, in decreasing authority:
+1. **Committed state**: `ccny-glasslab/glasslab-cluster-config`, with
+   `testing` as integration and `main` as production.
+2. **Deployed state**: the images and manifests actually rolled out; verify
+   from the provisioner.
+3. **Unverified live state**: anything not checked from the provisioner or the
+   cluster. Do not describe it as current.
 
-1. **Committed state** — the `ccny-glasslab/glasslab-cluster-config` repository
-   (`testing` is the shared integration branch; `main` is production).
-2. **Deployed state** — the image rolled out to the cluster, checked from the
-   provisioner and recorded here only when last verified.
-3. **Unverified live state** — anything not recently confirmed from `.44`; never
-   assert it as current.
+## Current Product
 
-## Runtime And Storage
-
-- **Runtime:** OpenCode is the selected agent runtime for Honeydew and Beaker.
-  Hermes is retained only as an explicit opt-in rollback backend, selected by
-  setting `GLASSLAB_ORCHESTRATOR_AGENT_RUNTIME_BACKEND=hermes`.
-- **Store:** PostgreSQL is the production store
-  (`GLASSLAB_ORCHESTRATOR_STORE_BACKEND=postgres`). SQLite remains the local,
-  test, and import-migration backend.
-
-## Model Serving (exo retired — verified 2026-09-09)
-
-The exo cluster is retired. Each Mac runs one full model locally, behind a
-serializing guard. **Both servers are launchd-managed** (`KeepAlive`) via
-`scripts/model-serve/install-model-serve.sh` (applied on `.18`; `.17`
-migration deferred until the active rehearsal pauses).
-
-| Host | Model | mlx port | guard port | cache |
-|---|---|---|---|---|
-| `192.168.1.17` | `mlx-community/Qwen3-Coder-Next-4bit` | 52416 | 52417 | `--prompt-cache-size 8` |
-| `192.168.1.18` | `mlx-community/Qwen3-Next-80B-A3B-Thinking-4bit` | 52416 | 52417 | `--prompt-cache-size 8` |
-
-- `model_guard.py` on :52417 is a single-worker serializing proxy
-  (64 MB body cap, 503+retry-5s when busy). The orchestrator and rehearsal
-  harness talk only to the guard.
-- Servers use a durable `HF_HOME=/Users/glasslab/.cache/huggingface` (never
-  the ephemeral `/private/tmp`, which macOS clears); the installer's
-  completeness preflight blocks a missing/partial snapshot. `HF_HUB_OFFLINE=1`
-  is opt-in (`--offline` / `GLASSLAB_MODEL_HF_OFFLINE=1`); the default allows
-  re-downloading the 42 GB weights.
-- **Cold start is slow**: after a reload the first request can take ~2 min
-  (weights page in from SSD); warm requests are ~10s.
-- `.17` (64 GB RAM) is tight: ~48 GB wired to the Coder model, ~13 GB working
-  pool. `.18` is comfortable (~70% free).
-
-## Live Infrastructure Facts
-
-The research orchestrator runs as a single pod on `node05`. Its per-run
-workspaces and durable artifacts are on `glasslab-shared-artifacts`, backed by
-NFS at:
+The research path is:
 
 ```text
-192.168.1.207:/volume1/backup/glasslab-v2/shared-artifacts
+Discord
+  -> research-orchestrator
+  -> isolated OpenCode-backed Honeydew and Beaker runtimes
+  -> structured, policy-checked action requests
+  -> workflow-api
+  -> bounded Kubernetes Jobs
+  -> immutable evaluator and artifact records
+  -> Discord status, approvals, and report delivery
 ```
 
-## Deployed State (verified 2026-09-09)
+The second product in the same cluster is **ROBOJAN**: Bob (storage and search),
+the public search portal, and Roz (guided evaluation), in the `robojan`
+namespace. Its application code lives in `ccny-glasslab/robojan`; this repo owns
+the deployment, shared-service boundaries, and backup job.
 
-Both `glasslab-research-orchestrator` and `glasslab-workflow-api` are deployed
-at commit `97d0caa` (the run-through stack: resumable rehearsal driver,
-no-auto-retry turn bounds, evidence offload, matrix revision cap, matrix
-rejection feedback). #382's PostgreSQL store fix is merged to `testing` but
-**not yet deployed** (a rollout recreates the orchestrator pod and would kill
-the active rehearsal).
+## Live Infrastructure (verified 2026-12-14)
 
-Re-verify before relying on it:
+| Node | Status | Capacity | Main occupants |
+| --- | --- | --- | --- |
+| `cp01` | Ready | 4 CPU / 23 GiB | control plane |
+| `node01` | Ready | 8 CPU / 63 GiB / 1 GPU | Glasslab Postgres, MinIO, agents; ROBOJAN portal; **shared stateful single point** |
+| `node02` | Ready | 8 CPU / 63 GiB / 1 GPU | Shradha's GPU notebook |
+| `node03` | Ready | 4 CPU / 31 GiB | Glasslab orchestrator, workflow-api, NATS, schedule-worker, intake; exam hub/proxy |
+| `node04` | Ready | 4 CPU / 31 GiB / 1 GPU | ROBOJAN Bob, Roz, and Jobs |
+| `node05` | **NotReady, SchedulingDisabled** | 8 CPU / 31 GiB unavailable | only calico/kube-system pods; offline since 2026-11-14 |
 
-```bash
-ssh glasslab-provisioner
-sudo -n env KUBECONFIG=/home/glasslab/.kube/config \
-  kubectl -n glasslab-v2 get deploy glasslab-research-orchestrator \
-  -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-```
+Online allocatable capacity is **28 CPU / ~211 GiB / 3 GPUs**. `archimedes` is
+also down (issue #687). `node05` recovery needs console/iDRAC access (issue
+#831).
 
-## Committed State (`testing`, 2026-09-16)
+### Workload placement
 
-`testing` is the shared integration branch; `main` (production/releasable)
-receives reviewed promotions from it. Check the current divergence with
-`git rev-list --left-right --count origin/main...origin/testing`.
-The Sept-2026 hardening wave is
-merged to `testing`: security backlog (#368, #372, #373, #377), supply-chain
-pinning (#264), pod/network hardening (#263, #265, #266), shell defects (#267),
-and the orchestrator recovery/lock/idempotency batch (#237, #238, #240, #246,
-#247, #249, #250, #251, #252, #253, #255, #257, #258, #259), plus the
-probe-methodology follow-up (#394). The OpenCode runtime and the PostgreSQL
-store remain the selected backend (`GLASSLAB_ORCHESTRATOR_AGENT_RUNTIME_BACKEND:
-opencode`, `GLASSLAB_ORCHESTRATOR_STORE_BACKEND: postgres`); exo is retired
-(per-Mac mlx at `.17`/`.18:52417`).
+- Glasslab core: Postgres, MinIO, and the four bounded agents on `node01`;
+  orchestrator, workflow-api, NATS, schedule-worker, and intake on `node03`.
+- ROBOJAN: Bob on `node04`, portal on `node01`, Roz on `node04`. The spread is
+  preferred (`ScheduleAnyway`), so this placement is not guaranteed; Bob and
+  Roz currently share `node04`.
+- Other Glasslab consumers: Shradha's notebook on `node02` with 1 GPU;
+  JupyterHub hub/proxy on `node03`.
+- Namespaces: `glasslab-v2`, `robojan`, `glasslab-notebooks`,
+  `glasslab-exam`.
 
-Run-through stack:
+### State, storage, and governance
 
-- #384 — rehearsal driver is state-driven and resumes cleanly across turn
-  timeouts (paused runs resume via `resume_run()`; `RESUMABLE` exit 0).
-- #385 — wall-clock/stuck-loop turn aborts are no longer auto-retried (they
-  paused cleanly instead); watchdog wins the race at the turn wall.
-- #386 — exo split/reload check + model context-budget measurement scripts.
-- #387 — evidence snapshots are written to the agent workspace; prompts carry
-  a content-free digest (context management).
-- #388 — deterministic matrix-preflight revision cap (`maximum_matrix_revisions
-  = 3`; the live loop burned 10 before the file was written).
-- #390 — matrix-rejection feedback names the missing base_config file and
-  enumerates per-requirement YAML shapes.
-- #392 — evidence-URI resolver accepts the URI shapes the engine actually
-  produces; `event://` resolution implemented; prompts stop inviting
-  unresolvable `git://`/`contract://`.
-- #393 — launchd automation for the standalone mlx servers + guards.
-- #382 — PostgreSQL JSONB decode fix (stale-paused store contract) + CI
-  restoration; the python CI lane is green again.
+- `glasslab-postgres`: 20Gi PVC on `node01`; `glasslab` 991 MB,
+  `robojan_bob` 408 MB, `robojan_roz` 9.9 MB at the last inventory.
+- `glasslab-minio`: 50Gi PVC on `node01`; `robojan-originals` 1.54 GiB /
+  833 objects; the Glasslab source-documents bucket was empty.
+- NATS: 5Gi PVC on `node03` (moved after node05 failed).
+- NFS `192.168.1.207`: shared artifacts (3Ti PVC, 38G used in the mounted
+  directory) and datasets (2Ti PVC).
+- ROBOJAN has no PVC: its state is Postgres plus MinIO.
+- `robojan` and `glasslab-v2` have ResourceQuota and LimitRange (PR #826).
+  PR #833 raised the `glasslab-v2` quota to 24 CPU / 48Gi requests and
+  40 CPU / 96Gi limits; it is applied live.
+- metrics-server v0.9.1 is installed; `kubectl top nodes` and
+  `kubectl top pods` work. There is no Prometheus/alerting layer.
 
-## Run-Through Status (real-model rehearsal, 2026-09-09)
+### Current actuals from `kubectl top`
 
-A rehearsal drives the full research flow with real OpenCode + real models and
-a fake cluster (`app/rehearse_research_flow.py`, in the image). It has reached
-further than any prior run: protocol + contract drafted/promoted, Beaker
-implementation completed, matrix proposed (rejected 10× — the loop the cap
-bounds), verification has not yet run against real model output.
+ROBOJAN: Bob ~3m/63Mi, portal ~3m/65Mi, Roz ~1m/124Mi. Glasslab core:
+Postgres ~99m/641Mi, orchestrator ~135m/603Mi, workflow-api ~2m/504Mi,
+MinIO ~13m/265Mi.
 
-- A fresh rehearsal is running on `97d0caa` (started ~19:55 UTC) at the
-  protocol gate. Rehearsal state is now pinned to the shared PVC: #426 adds
-  `REHEARSE_ROOT=/mnt/artifacts/research-orchestrator/rehearsal` to the
-  orchestrator deployment, so the checkpoint and SQLite store live on
-  `glasslab-shared-artifacts` and **survive a rollout** (a Recreate still kills
-  the running process, but relaunching the driver resumes from the durable
-  checkpoint). Until that manifest is rolled out, the live pod still writes to
-  the ephemeral `/tmp` default.
-- The next unproven gate is `HONEYDEW_VERIFYING`: the #392 evidence-URI fix is
-  merged but not yet deployed (same rollout constraint).
+### Backups
+
+- `robojan-backup` CronJob in `glasslab-v2` runs daily at 03:30 UTC:
+  `pg_dump` of `robojan_bob` and `robojan_roz`, plus a copy of
+  `robojan-originals`, under `/mnt/artifacts/robojan/`. Fourteen daily
+  snapshots. A manual run and scratch restore matched 570 artifacts and
+  24,336 passages.
+- There is no automated core Glasslab Postgres/MinIO backup CronJob; the
+  recovery matrix still treats those as operator backup/restore work.
+- The SOPS vault is backed up off-host under
+  `/home/glasslab/glasslab-secret-backups`; verify the newest archive and
+  checksum pair before relying on it.
+
+## ROBOJAN
+
+- Public portal: `https://robojan.glasslab.org/robojan/` (healthz 200; Google
+  sign-in), Roz at `/roz/`.
+- Ingress: Azure edge `20.55.75.236` -> gateway Apache -> node04 NodePorts
+  `30090`/`30091`; Bob itself is ClusterIP-only.
+- Bob egress is allowlisted to shared Postgres/MinIO, DNS, and the model hosts
+  (`192.168.1.8:11434`, `192.168.1.14:11434/11435`) by PR #829.
+- Daily backups and quotas above. ROBOJAN apps use a preferred hostname spread
+  (#827, #833). It is not a hard spread: Bob and Roz currently share `node04`,
+  and portal is on `node01`. A dedicated app-only selector plus a required
+  spread is a possible follow-up if that co-location becomes unacceptable.
+- App code and migration history: `ccny-glasslab/robojan`, especially its
+  `HANDOFF.md` and `TODO.md`.
+
+## Model Serving
+
+- The active Glasslab agent provider is **hosted OpenCode Go** with
+  `deepseek-v4.1-flash`. exo is retired.
+- ROBOJAN's current model dependencies are external Mac services:
+  `.8:11434` (`qwen3-embedding:8b`), `.14:11434` (`qwen3:30b-a3b` for
+  relations), `.14:11435` (`bge-reranker-v2-m3`). They answer from the cluster
+  and from the provisioner.
+- `.17`/`.18` exo/mlx servers are retired rollback hardware. The old
+  `.21:52415` endpoint is still configured in legacy bounded-agent
+  Deployments but is closed; the active orchestrator does not use it.
+- The Mac services have no application authentication. A pf installer is
+  committed at `scripts/macos/install-robojan-model-firewall.sh` but was not
+  applied because the Macs have no passwordless sudo. Run it with an admin
+  password on both hosts. Mac SSH from the workstation was not reachable on
+  2026-12-14 even though the model ports worked; verify management access.
+
+## Repository And Deployment State
+
+- `testing` head at this handoff: `ee3be6b` (portal `d2d53bc` pin).
+- Live ROBOJAN images: Bob `05e0c4c…`, portal `d2d53bc…`, Roz `604cc4b…`.
+- Live Glasslab images: orchestrator/workflow-api/schedule-worker
+  `e9353a0…`; bounded agents `ea0211c…`; MinIO mirror
+  `sha256:acc08df…`; Postgres `sha256:ccc6e83…`.
+- `main` is **not** a clean ancestor of `testing`: at the last check `main`
+  had 10 commits absent from `testing`, and `testing` had 97 commits absent
+  from `main`. A promotion needs reconciliation, not a blind fast-forward.
+- The canonical provisioner checkout `/home/glasslab/cluster-config` is on
+  `main` at `a212c1c` (2 behind its origin) and therefore **does not contain
+  the latest live fixes**. Do not apply from that stale tree without first
+  promoting or deliberately updating it. Live ROBOJAN and quota changes were
+  applied from reviewed `testing` branches.
+
+## Current Open Work And Blockers
+
+- **#837**: enroll a second SOPS operator and transfer vault ownership. This
+  is the top succession blocker.
+- **#831**: node05 offline; console/iDRAC recovery needed.
+- **#832**: move Postgres and MinIO off node01; stateful migration and
+  maintenance window.
+- **#822**: Sahaf's Bob port-forward RBAC is already live but the PR is not
+  merged.
+- **#838**: apply the ROBOJAN model-host pf firewall on `.8` and `.14`.
+- **#801**: exo-retirement documentation cleanup; currently conflicted.
+- **#800**: Sahaf onboarding; robojan invitation is accepted; close after
+  key-only login confirmation.
+- **#687**: archimedes hardware down.
+- Security queue: **#614** credential rotation, **#600/#615** off-repo/personal
+  GHCR images, **#599** canonical checkout permissions, **#601** host exposure,
+  **#602** internal service auth, **#603** defense-in-depth, **#598** network
+  policy default-deny.
+- **#760**: OpenCode runtime 1.x -> 2.x port.
+- The Dependabot PR queue is long; triage separately.
 
 ## Known Risks
 
-- **One orchestrator replica**; the deployment is a single pod and `/tmp` is
-  ephemeral — a rollout kills any in-pod rehearsal.
-- **`.17` memory is the hard floor**: 64 GB with ~48 GB wired to Coder-Next
-  leaves ~13 GB working pool; context growth competes with page cache. Keep
-  evidence inlined out of prompts (#387) and loops bounded (#385/#388).
-- **Cold start after model reload** costs ~2 min; monitor `.17`/`.18` with
-  `scripts/check-exo-model-split.sh` (the `created` timestamp surfaces reloads).
-- **`.17` is still manually served** (launchd migration deferred); only `.18`
-  is reboot-survivable so far.
-- **CI python lane is green again** (#382) but the fix is not yet deployed to
-  the live orchestrator.
-- Agent turns remain slow (~60s/stream); evidence compaction (#93) is the open
-  lever for the verify/report stages.
+1. **node01 is still the stateful single point** for Postgres and MinIO, on the
+   same local disk. Backups reduce loss; they do not provide HA.
+2. **node05 is physically unavailable**; 8 CPU / 31 GiB are gone.
+3. **SOPS bus factor is one.** `gr66ss-glasslab` is the only active operator;
+   `denic` and `tristanc` are still pending. The offline recovery key exists,
+   but a second enrolled operator is the immediate gate.
+4. **The SOPS inventory covers ROBOJAN secrets and a canary, not every
+   Glasslab core secret.** Core secret material still lives in cluster Secrets
+   and local provisioner manifests.
+5. **Mac model services are unauthenticated** and the host firewall installer
+   has not run.
+6. **Preferred spread can pack apps.** Bob and Roz currently share `node04`;
+   a node04 loss takes both. A dedicated app-only label with a required spread
+   would avoid the Job-counting problem that made #833 switch to preferred.
+7. **Repo/live drift**: `main`, the canonical checkout, and the live cluster
+   are not at the same commit. Promotion and reconciliation are required.
+8. **GHCR ownership risk**: some images and the pull path have historically
+   been tied to a personal account (#600, #615).
+9. No alerting/Prometheus layer; metrics are pull-only.
 
-Update this file whenever the active deployment, current blocker, or next legal
-workflow step materially changes. Keep historical detail in dated docs or run
-records rather than allowing this handoff to grow indefinitely.
+## Successor First Week
+
+1. Read the access/ownership handoff and the runbooks it links.
+2. Get a personal gateway/provisioner account, key-only login, observer
+   kubeconfig, then infrastructure-admin access under review.
+3. Enroll a SOPS key; get its fingerprint into
+   `config/sops-recipients.yaml`; run `updatekeys`; pass the canary; verify the
+   off-host backup.
+4. Run a read-only inventory and `kubectl top`; confirm node05, ROBOJAN
+   placement, quotas, and backups.
+5. Shadow one `check-before-push` + PR + rollout, one identity `check/apply`,
+   and one backup/restore.
+6. Review #822/#801, close #800 after Sahaf's key-only test, and decide the
+   node05 and stateful-migration windows.
+7. Only after those pass, remove Tyler's production access and rotate shared
+   credentials as described in the ownership handoff.
