@@ -141,7 +141,10 @@ The successor should personally perform, with Tyler reviewing:
 
 1. **SOPS second operator.** The bus factor is one. Do this before any other
    credential rotation.
-2. **#833** quota/spread follow-up; review and apply before large Jobs.
+2. **ROBOJAN placement follow-up.** #833 raised the `glasslab-v2` quota and
+   switched the spread to preferred; Bob and Roz currently share node04.
+   Consider an app-only label plus a required spread if that co-location is
+   unacceptable.
 3. **#822** Sahaf RBAC is live but unmerged; merge it.
 4. **#800** close after Sahaf's key-only login; robojan invite is accepted.
 5. **#831** node05 needs console/iDRAC; **#832** Postgres/MinIO relocation.

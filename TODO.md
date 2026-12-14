@@ -17,7 +17,7 @@ Current issues:
 - [#837 Enroll a second SOPS operator and transfer vault ownership](https://github.com/ccny-glasslab/glasslab-cluster-config/issues/837)
 - [#831 node05 offline — needs console or iDRAC recovery](https://github.com/ccny-glasslab/glasslab-cluster-config/issues/831)
 - [#832 Move Postgres and MinIO off node01 (stateful single point)](https://github.com/ccny-glasslab/glasslab-cluster-config/issues/832)
-- [#833 Give glasslab-v2 quota headroom; make the ROBOJAN spread preferred](https://github.com/ccny-glasslab/glasslab-cluster-config/pull/833)
+- [ROBOJAN placement follow-up: preferred spread currently co-locates Bob and Roz on node04; evaluate an app-only required spread](https://github.com/ccny-glasslab/glasslab-cluster-config/pull/833)
 - [#822 robojan: let sahafkhan port-forward to Bob](https://github.com/ccny-glasslab/glasslab-cluster-config/pull/822)
 - [#800 Onboard Sahaf Khan — close after key-only login confirmation](https://github.com/ccny-glasslab/glasslab-cluster-config/issues/800)
 - [#838 Apply the ROBOJAN model-host pf firewall on .8 and .14](https://github.com/ccny-glasslab/glasslab-cluster-config/issues/838)

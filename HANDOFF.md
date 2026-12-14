@@ -52,10 +52,10 @@ the deployment, shared-service boundaries, and backup job.
 | Node | Status | Capacity | Main occupants |
 | --- | --- | --- | --- |
 | `cp01` | Ready | 4 CPU / 23 GiB | control plane |
-| `node01` | Ready | 8 CPU / 63 GiB / 1 GPU | Glasslab Postgres, MinIO, agents; **shared stateful single point** |
-| `node02` | Ready | 8 CPU / 63 GiB / 1 GPU | ROBOJAN Bob; Shradha's GPU notebook |
+| `node01` | Ready | 8 CPU / 63 GiB / 1 GPU | Glasslab Postgres, MinIO, agents; ROBOJAN portal; **shared stateful single point** |
+| `node02` | Ready | 8 CPU / 63 GiB / 1 GPU | Shradha's GPU notebook |
 | `node03` | Ready | 4 CPU / 31 GiB | Glasslab orchestrator, workflow-api, NATS, schedule-worker, intake; exam hub/proxy |
-| `node04` | Ready | 4 CPU / 31 GiB / 1 GPU | ROBOJAN portal and Roz; ROBOJAN Jobs |
+| `node04` | Ready | 4 CPU / 31 GiB / 1 GPU | ROBOJAN Bob, Roz, and Jobs |
 | `node05` | **NotReady, SchedulingDisabled** | 8 CPU / 31 GiB unavailable | only calico/kube-system pods; offline since 2026-11-14 |
 
 Online allocatable capacity is **28 CPU / ~211 GiB / 3 GPUs**. `archimedes` is
@@ -66,7 +66,9 @@ also down (issue #687). `node05` recovery needs console/iDRAC access (issue
 
 - Glasslab core: Postgres, MinIO, and the four bounded agents on `node01`;
   orchestrator, workflow-api, NATS, schedule-worker, and intake on `node03`.
-- ROBOJAN: Bob on `node02`, portal on `node03`, Roz on `node04`.
+- ROBOJAN: Bob on `node04`, portal on `node01`, Roz on `node04`. The spread is
+  preferred (`ScheduleAnyway`), so this placement is not guaranteed; Bob and
+  Roz currently share `node04`.
 - Other Glasslab consumers: Shradha's notebook on `node02` with 1 GPU;
   JupyterHub hub/proxy on `node03`.
 - Namespaces: `glasslab-v2`, `robojan`, `glasslab-notebooks`,
@@ -82,8 +84,9 @@ also down (issue #687). `node05` recovery needs console/iDRAC access (issue
 - NFS `192.168.1.207`: shared artifacts (3Ti PVC, 38G used in the mounted
   directory) and datasets (2Ti PVC).
 - ROBOJAN has no PVC: its state is Postgres plus MinIO.
-- `robojan` and `glasslab-v2` have ResourceQuota and LimitRange (PRs #826,
-  and follow-up #833 is still open).
+- `robojan` and `glasslab-v2` have ResourceQuota and LimitRange (PR #826).
+  PR #833 raised the `glasslab-v2` quota to 24 CPU / 48Gi requests and
+  40 CPU / 96Gi limits; it is applied live.
 - metrics-server v0.9.1 is installed; `kubectl top nodes` and
   `kubectl top pods` work. There is no Prometheus/alerting layer.
 
@@ -114,9 +117,10 @@ MinIO ~13m/265Mi.
   `30090`/`30091`; Bob itself is ClusterIP-only.
 - Bob egress is allowlisted to shared Postgres/MinIO, DNS, and the model hosts
   (`192.168.1.8:11434`, `192.168.1.14:11434/11435`) by PR #829.
-- Daily backups and quotas above. ROBOJAN apps are spread one per worker by
-  PR #827; PR #833 proposes changing the spread to `ScheduleAnyway` and raising
-  the `glasslab-v2` quota for large orchestrator-approved Jobs.
+- Daily backups and quotas above. ROBOJAN apps use a preferred hostname spread
+  (#827, #833). It is not a hard spread: Bob and Roz currently share `node04`,
+  and portal is on `node01`. A dedicated app-only selector plus a required
+  spread is a possible follow-up if that co-location becomes unacceptable.
 - App code and migration history: `ccny-glasslab/robojan`, especially its
   `HANDOFF.md` and `TODO.md`.
 
@@ -160,8 +164,6 @@ MinIO ~13m/265Mi.
 - **#831**: node05 offline; console/iDRAC recovery needed.
 - **#832**: move Postgres and MinIO off node01; stateful migration and
   maintenance window.
-- **#833**: raise `glasslab-v2` quota headroom and make the ROBOJAN spread
-  preferred; review and apply before large Jobs.
 - **#822**: Sahaf's Bob port-forward RBAC is already live but the PR is not
   merged.
 - **#838**: apply the ROBOJAN model-host pf firewall on `.8` and `.14`.
@@ -189,11 +191,14 @@ MinIO ~13m/265Mi.
    and local provisioner manifests.
 5. **Mac model services are unauthenticated** and the host firewall installer
    has not run.
-6. **Repo/live drift**: `main`, the canonical checkout, and the live cluster
+6. **Preferred spread can pack apps.** Bob and Roz currently share `node04`;
+   a node04 loss takes both. A dedicated app-only label with a required spread
+   would avoid the Job-counting problem that made #833 switch to preferred.
+7. **Repo/live drift**: `main`, the canonical checkout, and the live cluster
    are not at the same commit. Promotion and reconciliation are required.
-7. **GHCR ownership risk**: some images and the pull path have historically
+8. **GHCR ownership risk**: some images and the pull path have historically
    been tied to a personal account (#600, #615).
-8. No alerting/Prometheus layer; metrics are pull-only.
+9. No alerting/Prometheus layer; metrics are pull-only.
 
 ## Successor First Week
 
@@ -207,7 +212,7 @@ MinIO ~13m/265Mi.
    placement, quotas, and backups.
 5. Shadow one `check-before-push` + PR + rollout, one identity `check/apply`,
    and one backup/restore.
-6. Review #833/#822/#801, close #800 after Sahaf's key-only test, and decide
-   the node05 and stateful-migration windows.
+6. Review #822/#801, close #800 after Sahaf's key-only test, and decide the
+   node05 and stateful-migration windows.
 7. Only after those pass, remove Tyler's production access and rotate shared
    credentials as described in the ownership handoff.
