@@ -155,6 +155,8 @@ MinIO ~13m/265Mi.
 
 ## Current Open Work And Blockers
 
+- **#837**: enroll a second SOPS operator and transfer vault ownership. This
+  is the top succession blocker.
 - **#831**: node05 offline; console/iDRAC recovery needed.
 - **#832**: move Postgres and MinIO off node01; stateful migration and
   maintenance window.
@@ -162,6 +164,7 @@ MinIO ~13m/265Mi.
   preferred; review and apply before large Jobs.
 - **#822**: Sahaf's Bob port-forward RBAC is already live but the PR is not
   merged.
+- **#838**: apply the ROBOJAN model-host pf firewall on `.8` and `.14`.
 - **#801**: exo-retirement documentation cleanup; currently conflicted.
 - **#800**: Sahaf onboarding; robojan invitation is accepted; close after
   key-only login confirmation.
