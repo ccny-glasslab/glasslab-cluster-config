@@ -17,7 +17,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 RECIPIENTS = REPOSITORY_ROOT / "config" / "sops-recipients.yaml"
 POLICY = REPOSITORY_ROOT / ".sops.yaml"
 GITIGNORE = REPOSITORY_ROOT / ".gitignore"
-OPERATORS = {"gr66ss-glasslab", "denic", "tristanc"}
+OPERATORS = {"gr66ss-glasslab", "denic", "tristanc", "mgrossberg"}
 STATES = {"active", "pending"}
 FINGERPRINT = re.compile(r"[0-9A-F]{40}")
 
@@ -35,7 +35,7 @@ class SopsPolicyTests(unittest.TestCase):
     def active_fingerprints(self) -> set[str]:
         return {item["fingerprint"] for item in self.recipients["operators"] if item["state"] == "active"}
 
-    def test_the_three_named_operators_are_recorded(self):
+    def test_the_named_operators_are_recorded(self):
         operators = self.recipients["operators"]
         self.assertEqual({item["username"] for item in operators}, OPERATORS)
         self.assertTrue({item["state"] for item in operators} <= STATES)

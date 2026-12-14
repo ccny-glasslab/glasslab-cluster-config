@@ -9,6 +9,9 @@ operators:
   - username: tristanc
     fingerprint: null
     state: pending
+  - username: mgrossberg
+    fingerprint: null
+    state: pending
 recovery:
   fingerprint: "A511E1953BE465664E5735941FB6D086201A0A82"
   storage: offline
