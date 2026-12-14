@@ -41,7 +41,9 @@ Already in place:
   `glasslab` group, `infrastructure_admin` (`sudo`), and no password login.
 - Kubernetes administration through the canonical admin kubeconfig via `sudo`;
   Docker via `sudo`; `gh`, `kubectl`, `docker`, and `sops` installed.
-- Read ACL on the encrypted SOPS vault (no private key yet).
+- The encrypted SOPS vault remains `0700`/`0600` owned by `glasslab`; no ACL
+  is granted (the enrollment doctor rejects ACLs). Operators decrypt a private
+  encrypted canary copy in their own account.
 
 Still needed for full ownership:
 
@@ -63,7 +65,7 @@ Still needed for full ownership:
 | Provisioner Unix | Same ledger; personal account with `infrastructure_admin`; canonical checkout `/home/glasslab/cluster-config` | Add successor as `infrastructure_admin`; avoid `container_builder` unless image builds require the root-equivalent Docker group. |
 | Kubernetes admin | `/home/glasslab/.kube/config` on the provisioner; node automation key `/home/glasslab/.ssh/id_ed25519` | Grant through the personal `kubernetes_observer` role first, then administrative access after shadowing. |
 | Node console / iDRAC | Not recorded in the repository by design | Obtain through CCNY lab/IT through an authenticated channel. Node05 and archimedes currently need it. |
-| SOPS | Vault `/home/glasslab/.local/share/glasslab-secrets`; active operator `gr66ss-glasslab` fingerprint `C05392E7…`; offline recovery `A511E195…`; `denic`/`tristanc`/`mgrossberg` pending | Successor creates a key, publishes only the fingerprint, becomes an active recipient, passes the canary, then Tyler is removed with `updatekeys`. |
+| SOPS | Vault `/home/glasslab/.local/share/glasslab-secrets` (`0700`/`0600`, no ACLs); active operator `gr66ss-glasslab` fingerprint `C05392E7…`; offline recovery `A511E195…`; `denic`/`tristanc`/`mgrossberg` pending | Successor creates a key, publishes only the fingerprint, becomes an active recipient, passes the canary from a private encrypted copy, then Tyler is removed with `updatekeys`. |
 | SOPS backups | `/home/glasslab/glasslab-secret-backups` (encrypted archive + checksum) | Verify the newest pair and pull an off-host copy before any recipient change. |
 | Discord | Application/guild/channel IDs in the orchestrator ConfigMap; bot/webhook/operator tokens in the `glasslab-research-orchestrator` Secret | Transfer Discord app/server ownership; rotate the bot token and update the Secret through the SOPS/secret boundary. |
 | Google OAuth | Portal/Roz client ID and secret in `robojan-portal` and `robojan-roz` Secrets | Transfer the Google Cloud project/OAuth client ownership; rotate the client secret; keep the redirect URI and domain whitelist. |
