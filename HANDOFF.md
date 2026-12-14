@@ -155,12 +155,12 @@ MinIO ~13m/265Mi.
   fast-forward. Check with
   `git rev-list --left-right --count origin/main...origin/testing`.
 - The canonical provisioner checkout `/home/glasslab/cluster-config` is on
-  `main` and was **not updatable on 2026-12-14**: `git pull --ff-only` failed
-  with permission errors under `.git/refs/remotes/origin/...` even for the
-  `glasslab` owner. It therefore does not contain the current handoff or the
-  latest live fixes. This is the canonical-checkout permission issue (#599);
-  fix ownership/modes before relying on it. Live ROBOJAN and quota changes
-  were applied from reviewed `testing` branches.
+  `main` at the handoff commit after its `.git` ownership/mode problem was
+  repaired on 2026-12-14 (`.git` refs were not writable by the `glasslab`
+  owner; see #599 for the remaining group-writable worktree issue). It still
+  does **not** contain the latest live fixes from `testing`; do not apply it
+  over live `testing` state without a reviewed promotion. Live ROBOJAN and
+  quota changes were applied from reviewed `testing` branches.
 
 ## Current Open Work And Blockers
 
