@@ -143,19 +143,24 @@ MinIO ~13m/265Mi.
 
 ## Repository And Deployment State
 
-- `testing` head at this handoff: `ee3be6b` (portal `d2d53bc` pin).
+- The handoff was merged to both `testing` and `main` on 2026-12-14. Check
+  the current heads before quoting them.
 - Live ROBOJAN images: Bob `05e0c4c…`, portal `d2d53bc…`, Roz `604cc4b…`.
 - Live Glasslab images: orchestrator/workflow-api/schedule-worker
   `e9353a0…`; bounded agents `ea0211c…`; MinIO mirror
   `sha256:acc08df…`; Postgres `sha256:ccc6e83…`.
-- `main` is **not** a clean ancestor of `testing`: at the last check `main`
-  had 10 commits absent from `testing`, and `testing` had 97 commits absent
-  from `main`. A promotion needs reconciliation, not a blind fast-forward.
+- `main` is **not** a clean ancestor of `testing`: at handoff time `testing`
+  was roughly 99 commits ahead and `main` roughly 11 commits ahead in a
+  different direction. A promotion needs reconciliation, not a blind
+  fast-forward. Check with
+  `git rev-list --left-right --count origin/main...origin/testing`.
 - The canonical provisioner checkout `/home/glasslab/cluster-config` is on
-  `main` at `a212c1c` (2 behind its origin) and therefore **does not contain
-  the latest live fixes**. Do not apply from that stale tree without first
-  promoting or deliberately updating it. Live ROBOJAN and quota changes were
-  applied from reviewed `testing` branches.
+  `main` and was **not updatable on 2026-12-14**: `git pull --ff-only` failed
+  with permission errors under `.git/refs/remotes/origin/...` even for the
+  `glasslab` owner. It therefore does not contain the current handoff or the
+  latest live fixes. This is the canonical-checkout permission issue (#599);
+  fix ownership/modes before relying on it. Live ROBOJAN and quota changes
+  were applied from reviewed `testing` branches.
 
 ## Current Open Work And Blockers
 
