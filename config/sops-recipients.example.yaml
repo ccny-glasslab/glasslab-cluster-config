@@ -12,6 +12,9 @@ operators:
   - username: tristanc
     fingerprint: "0000000000000000000000000000000000000000"
     state: active
+  - username: mgrossberg
+    fingerprint: "0000000000000000000000000000000000000000"
+    state: active
 recovery:
   fingerprint: "0000000000000000000000000000000000000000"
   storage: offline

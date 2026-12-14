@@ -28,6 +28,30 @@ The operations owner is responsible for:
 
 It is **not** a license to put secrets in Git, prompts, issues, or chat.
 
+## Intended successor status
+
+The intended successor is **Michael Grossberg** (`mdogy` on GitHub,
+`mgrossberg` Unix account).
+
+Already in place:
+
+- GitHub organization **admin** and repository **admin** on
+  `glasslab-cluster-config` and `robojan`.
+- Personal `mgrossberg` account on gateway and provisioner, key-only,
+  `glasslab` group, `infrastructure_admin` (`sudo`), and no password login.
+- Kubernetes administration through the canonical admin kubeconfig via `sudo`;
+  Docker via `sudo`; `gh`, `kubectl`, `docker`, and `sops` installed.
+- Read ACL on the encrypted SOPS vault (no private key yet).
+
+Still needed for full ownership:
+
+- A personal SOPS key and active fingerprint; then `updatekeys` and canary.
+- Azure `GLASSLAB_PP`: Network Contributor and a VM admin key.
+- Google Cloud project/OAuth client ownership for the ROBOJAN portal/Roz.
+- Discord application/server admin.
+- Verification of GHCR package administration and CCNY IT console/iDRAC
+  contacts.
+
 ## Access matrix
 
 | Boundary | Current holder / path | Successor action |
@@ -39,7 +63,7 @@ It is **not** a license to put secrets in Git, prompts, issues, or chat.
 | Provisioner Unix | Same ledger; personal account with `infrastructure_admin`; canonical checkout `/home/glasslab/cluster-config` | Add successor as `infrastructure_admin`; avoid `container_builder` unless image builds require the root-equivalent Docker group. |
 | Kubernetes admin | `/home/glasslab/.kube/config` on the provisioner; node automation key `/home/glasslab/.ssh/id_ed25519` | Grant through the personal `kubernetes_observer` role first, then administrative access after shadowing. |
 | Node console / iDRAC | Not recorded in the repository by design | Obtain through CCNY lab/IT through an authenticated channel. Node05 and archimedes currently need it. |
-| SOPS | Vault `/home/glasslab/.local/share/glasslab-secrets`; active operator `gr66ss-glasslab` fingerprint `C05392E7…`; offline recovery `A511E195…`; `denic`/`tristanc` pending | Successor creates a key, publishes only the fingerprint, becomes an active recipient, passes the canary, then Tyler is removed with `updatekeys`. |
+| SOPS | Vault `/home/glasslab/.local/share/glasslab-secrets`; active operator `gr66ss-glasslab` fingerprint `C05392E7…`; offline recovery `A511E195…`; `denic`/`tristanc`/`mgrossberg` pending | Successor creates a key, publishes only the fingerprint, becomes an active recipient, passes the canary, then Tyler is removed with `updatekeys`. |
 | SOPS backups | `/home/glasslab/glasslab-secret-backups` (encrypted archive + checksum) | Verify the newest pair and pull an off-host copy before any recipient change. |
 | Discord | Application/guild/channel IDs in the orchestrator ConfigMap; bot/webhook/operator tokens in the `glasslab-research-orchestrator` Secret | Transfer Discord app/server ownership; rotate the bot token and update the Secret through the SOPS/secret boundary. |
 | Google OAuth | Portal/Roz client ID and secret in `robojan-portal` and `robojan-roz` Secrets | Transfer the Google Cloud project/OAuth client ownership; rotate the client secret; keep the redirect URI and domain whitelist. |
