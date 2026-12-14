@@ -189,8 +189,8 @@ MinIO ~13m/265Mi.
    same local disk. Backups reduce loss; they do not provide HA.
 2. **node05 is physically unavailable**; 8 CPU / 31 GiB are gone.
 3. **SOPS bus factor is one.** `gr66ss-glasslab` is the only active operator;
-   `denic` and `tristanc` are still pending. The offline recovery key exists,
-   but a second enrolled operator is the immediate gate.
+   `denic`, `tristanc`, and `mgrossberg` are still pending. The offline
+   recovery key exists, but a second enrolled operator is the immediate gate.
 4. **The SOPS inventory covers ROBOJAN secrets and a canary, not every
    Glasslab core secret.** Core secret material still lives in cluster Secrets
    and local provisioner manifests.

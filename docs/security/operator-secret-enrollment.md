@@ -5,9 +5,10 @@ appear in this document, in Git, in argv, or in shell history.
 
 ## Who
 
-Three operators have individual keys: `gr66ss-glasslab`, `denic`, `tristanc`.
-A fourth, offline recovery key exists on removable media and is never used for
-routine work. Every vault document is encrypted to all four.
+Four operators are recorded: `gr66ss-glasslab`, `denic`, `tristanc`, and
+`mgrossberg`. The offline recovery key exists on removable media and is never
+used for routine work. Every vault document is encrypted to the active
+operators and the recovery key.
 
 ## 1. Install the pinned tool
 
@@ -46,8 +47,8 @@ The policy owner adds every fingerprint to `config/sops-recipients.yaml` (shape
 in `sops-recipients.example.yaml`) and writes `.sops.yaml`. An operator who has
 not created a key yet is recorded with `state: pending` and no fingerprint;
 they are not a document recipient until they enroll. The 2026-11-12 enrollment
-has `gr66ss-glasslab` active with the offline recovery key, and `denic` and
-`tristanc` pending:
+has `gr66ss-glasslab` active with the offline recovery key; `denic`,
+`tristanc`, and `mgrossberg` are pending:
 
 ```yaml
 creation_rules:
@@ -55,7 +56,7 @@ creation_rules:
     pgp: "<active operator fingerprints>,<offline recovery fingerprint>"
 ```
 
-Open a PR. `tests/security/test_sops_policy.py` enforces the three named
+Open a PR. `tests/security/test_sops_policy.py` enforces the named
 operators, at least one active, real and unique fingerprints for active
 operators and recovery, no fingerprint for pending operators, and a rule that
 matches every vault document. When a pending operator enrolls, add their
